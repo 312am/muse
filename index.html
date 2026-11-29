@@ -1,0 +1,2100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<title>muse · Drive</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Space+Grotesk:wght@300;400&display=swap">
+<style>
+/* Layout: barra fija arriba, línea de tiempo horizontal de columnas a toda altura; galería y visor como capas encima. Tema oscuro único, a propósito. */
+:root {
+  --bg: #0c0c0e;
+  --s1: #131316;
+  --s2: #1b1b20;
+  --line: #24242b;
+  --line2: #34343d;
+  --tx: #e9e6e1;
+  --mu: #8b8a92;
+  --dim: #5a5961;
+  --ac: #d9c3a0;
+  --ac-ink: #17140f;
+  --danger: #e08a8a;
+  --scrim: rgba(6, 6, 7, .96);
+  --shade: rgba(0, 0, 0, .72);
+  --f-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-disp: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --r: 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--tx); font: 14px/1.4 var(--f-body); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .col:focus-visible, .m-item:focus-visible { outline: 1px solid var(--ac); outline-offset: 2px; }
+a { color: inherit; text-decoration: none; }
+.hidden { display: none !important; }
+.muted { color: var(--mu); }
+.grow { flex: 1; }
+
+.app { height: 100%; display: flex; flex-direction: column; }
+
+/* barra superior */
+.topbar {
+  flex: none; min-height: 56px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px;
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line);
+}
+.brand { font: 300 15px var(--f-disp); letter-spacing: .32em; color: var(--ac); }
+.artists { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
+.chip { padding: 5px 11px; border-radius: 99px; color: var(--mu); white-space: nowrap; border: 1px solid transparent; display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.chip:hover { color: var(--tx); }
+.chip.on { color: var(--tx); border-color: var(--line); background: var(--s1); }
+.chip i { width: 6px; height: 6px; border-radius: 50%; }
+.chip small { color: var(--dim); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.seg { display: flex; background: var(--s1); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.seg button { padding: 4px 10px; border-radius: 6px; color: var(--mu); font-size: 12.5px; }
+.seg button.on { background: var(--s2); color: var(--tx); }
+.icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--mu); flex: none; }
+.icon:hover { background: var(--s2); color: var(--tx); }
+.primary { background: var(--ac); color: var(--ac-ink); padding: 7px 14px; border-radius: 8px; font-weight: 500; font-size: 13px; }
+.primary:hover { filter: brightness(1.08); }
+.primary:disabled { opacity: .5; cursor: wait; }
+.primary.danger-bg { background: var(--danger); }
+.ghost { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); color: var(--mu); font-size: 13px; display: inline-block; }
+.ghost:hover { color: var(--tx); border-color: var(--line2); }
+.danger { color: var(--danger); }
+
+.pill { height: 28px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); color: var(--mu); font-size: 12.5px; }
+.pill:hover { color: var(--tx); border-color: var(--line2); }
+.icon.add { background: var(--ac); color: var(--ac-ink); }
+.icon.add:hover { background: var(--ac); filter: brightness(1.08); color: var(--ac-ink); }
+.substrip {
+  flex: none; min-height: 34px; display: flex; align-items: center; gap: 12px;
+  padding-left: max(22px, env(safe-area-inset-left, 0px)); padding-right: max(22px, env(safe-area-inset-right, 0px));
+}
+.stats { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.stats b { color: var(--mu); font-weight: 400; }
+.banner { display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border: 1px dashed var(--line2); border-radius: 99px; font-size: 11.5px; color: var(--ac); }
+.x-mini { width: 20px; height: 20px; border-radius: 50%; color: var(--mu); font-size: 10px; }
+.x-mini:hover { color: var(--tx); background: var(--s2); }
+.bare { background: transparent; border-color: transparent; padding-left: 0; padding-right: 0; }
+.bare:hover, .bare:focus { border-color: transparent; }
+select.bare { color: var(--mu); padding-left: 0; }
+.bare.title { font: 300 21px var(--f-disp); }
+textarea.bare { border-top: 1px solid var(--line); border-radius: 0; padding-top: 12px; }
+.iconfield { flex-direction: row; align-items: center; gap: 10px; color: var(--dim); }
+.iconfield svg { flex: none; }
+.iconfield input { flex: 1; }
+
+/* línea de tiempo */
+.stage { flex: 1; min-height: 0; position: relative; }
+.timeline { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; cursor: grab; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.timeline.dragging { cursor: grabbing; }
+.timeline.dragging .col { pointer-events: none; }
+.track { display: flex; height: 100%; padding: 4px 56px 22px; gap: 10px; width: max-content; }
+.col {
+  width: 260px; height: 100%; flex: none; display: flex; flex-direction: column;
+  background: var(--s1); border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden; cursor: pointer; transition: border-color .2s, background .2s;
+}
+.col.wide { width: 300px; }
+.col:hover { border-color: var(--line2); background: var(--s2); }
+.col header { padding: 14px 14px 10px; display: grid; grid-template-columns: 1fr auto; gap: 8px 0; }
+.col .main { font: 300 23px var(--f-disp); letter-spacing: .01em; text-transform: capitalize; }
+.col .sub { color: var(--mu); margin-left: 6px; font-size: 12px; }
+.col .cnt { color: var(--mu); font-size: 12px; align-self: end; font-variant-numeric: tabular-nums; }
+.col .bar { grid-column: 1 / -1; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.col .bar i { display: block; height: 100%; background: var(--ac); opacity: .75; }
+.mosaic { flex: 1; min-height: 0; display: grid; gap: 3px; padding: 3px; grid-auto-flow: dense; align-content: start; overflow: hidden; }
+.mosaic.c1 { grid-template-columns: 1fr; }
+.mosaic.c2 { grid-template-columns: repeat(2, 1fr); }
+.mosaic.c3 { grid-template-columns: repeat(3, 1fr); }
+.mosaic.over { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.tile { aspect-ratio: 1; max-width: 100%; position: relative; overflow: hidden; border-radius: 4px; background: var(--s2); }
+.tile.big { grid-column: span 2; grid-row: span 2; }
+.mosaic.c1 .tile { aspect-ratio: auto; }
+.mosaic.c1 .tile img { height: auto; max-height: 70vh; object-fit: contain; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .45s, transform .6s ease; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.col:hover .tile img { transform: scale(1.035); }
+.tile .dot { position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--shade); }
+.col.void, .col.gap { width: 40px; background: transparent; border: 1px dashed var(--line); cursor: default; display: grid; place-items: center; }
+.col.gap { border: 0; }
+.col.void:hover { background: transparent; border-color: var(--line); }
+.col.void span, .col.gap span { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--dim); font-size: 11.5px; letter-spacing: .08em; text-transform: capitalize; white-space: nowrap; }
+
+/* flechas discretas */
+.edge { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 48px; height: 120px; display: grid; place-items: center; color: var(--mu); opacity: .3; transition: opacity .25s, color .25s; }
+.edge:hover, .edge:focus-visible { opacity: 1; color: var(--tx); }
+.edge.left { left: calc(2px + env(safe-area-inset-left, 0px)); }
+.edge.right { right: calc(2px + env(safe-area-inset-right, 0px)); }
+.edge[disabled] { opacity: 0; pointer-events: none; }
+.edge .peek { position: absolute; top: 100%; font-size: 11px; color: var(--mu); white-space: nowrap; opacity: 0; transition: opacity .2s; text-transform: capitalize; }
+.edge.left .peek { left: 10px; }
+.edge.right .peek { right: 10px; }
+.edge:hover .peek { opacity: 1; }
+
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
+.e-title { font: 300 21px var(--f-disp); margin: 0 0 6px; text-wrap: balance; }
+.e-sub { color: var(--mu); margin: 0 0 22px; max-width: 380px; }
+.e-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* galería */
+.gallery { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+.g-head { min-height: 64px; flex: none; display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
+.g-head h2 { margin: 0; font: 300 23px var(--f-disp); text-transform: capitalize; }
+.g-head .meta { color: var(--mu); font-size: 12.5px; }
+.g-body { flex: 1; min-height: 0; position: relative; }
+.g-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 26px 64px 40px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.masonry { columns: 4 240px; column-gap: 14px; }
+.m-item { break-inside: avoid; margin: 0 0 14px; position: relative; border-radius: 6px; overflow: hidden; background: var(--s1); cursor: zoom-in; display: block; width: 100%; padding: 0; }
+.m-item img { width: 100%; max-width: 100%; height: auto; display: block; }
+.m-item .cap { position: absolute; inset: auto 0 0 0; padding: 24px 11px 9px; font-size: 12px; background: linear-gradient(transparent, var(--shade)); opacity: 0; transition: opacity .2s; display: flex; justify-content: space-between; gap: 8px; text-align: left; }
+.m-item .cap span:last-child { color: var(--mu); white-space: nowrap; }
+.m-item:hover .cap, .m-item:focus-visible .cap { opacity: 1; }
+.broken { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: var(--dim); font-size: 12px; text-align: center; background: var(--s2); }
+@keyframes fade { from { opacity: .2; } }
+@keyframes slideL { from { opacity: .2; transform: translateX(-34px); } }
+@keyframes slideR { from { opacity: .2; transform: translateX(34px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* visor */
+/* visor: la imagen ocupa toda la pantalla; los detalles son un panel que se abre a petición */
+.lightbox { position: fixed; inset: 0; z-index: 20; background: var(--scrim); --side: 340px; }
+.lb-stage { position: absolute; inset: 0; display: grid; place-items: center; padding: calc(20px + env(safe-area-inset-top, 0px)) 56px calc(20px + env(safe-area-inset-bottom, 0px)); transition: right .4s cubic-bezier(.16,.84,.3,1); }
+.lightbox.info .lb-stage { right: var(--side); }
+.lb-stage img { max-width: 100%; max-height: calc(100vh - 40px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); object-fit: contain; border-radius: 3px; touch-action: none; cursor: zoom-in; transform-origin: center; user-select: none; -webkit-user-drag: none; }
+.lb-stage { overflow: hidden; touch-action: none; }
+.lb-stage.zoomed img { cursor: grab; border-radius: 0; }
+.lb-stage.panning img { cursor: grabbing; }
+.lb-stage.zoomed .edge { opacity: .12; }
+.zoom-chip { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 16px; z-index: 6; font-size: 12px; color: var(--mu); background: var(--s1); border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+.zoom-chip:hover { color: var(--tx); }
+.lb-count { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lb-side {
+  position: absolute; top: 0; right: 0; bottom: 0; width: var(--side); z-index: 8;
+  background: var(--s1); border-left: 1px solid var(--line);
+  padding: calc(18px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 18px 20px;
+  overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  transform: translateX(100%); visibility: hidden;
+  transition: transform .4s cubic-bezier(.16,.84,.3,1), visibility 0s linear .4s;
+}
+.lightbox.info .lb-side { transform: none; visibility: visible; transition: transform .4s cubic-bezier(.16,.84,.3,1), visibility 0s; }
+.lb-tools { position: absolute; z-index: 7; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); display: flex; gap: 2px; transition: opacity .3s; }
+.lb-tools .icon { width: 38px; height: 38px; color: var(--mu); }
+.lb-tools .icon:hover { background: var(--s2); color: var(--tx); }
+.lightbox.info .lb-tools #lbInfo { color: var(--ac); }
+.lb-cap { position: absolute; z-index: 6; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; align-items: baseline; font-size: 12.5px; color: var(--mu); max-width: 45%; pointer-events: none; transition: opacity .3s; }
+.lb-cap #lbCapTitle { color: var(--tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-cap #lbCapMeta { white-space: nowrap; color: var(--dim); }
+.lightbox.info .lb-cap, .lb-stage.zoomed .lb-cap { opacity: 0; }
+.lb-top { display: flex; align-items: center; gap: 4px; margin: -6px -8px 0; }
+.icon.danger { color: var(--mu); }
+.icon.danger:hover { color: var(--danger); }
+.lb-meta { color: var(--dim); font-size: 12px; line-height: 1.6; }
+.lb-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.note { font-size: 12px; color: var(--ac); }
+
+/* formularios */
+label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mu); }
+label.inline { flex-direction: row; align-items: center; gap: 6px; }
+input, select, textarea { background: var(--bg); border: 1px solid var(--line); color: var(--tx); border-radius: 7px; padding: 8px 10px; font: inherit; font-size: 13px; outline: none; min-width: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--line2); }
+input:disabled, select:disabled, textarea:disabled { opacity: .6; }
+textarea { resize: vertical; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* diálogos */
+dialog { background: var(--s1); color: var(--tx); border: 1px solid var(--line); border-radius: 14px; padding: 0; width: min(560px, 92vw); max-height: 88vh; overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog.wide { width: min(880px, 94vw); }
+dialog.small { width: min(400px, 92vw); }
+dialog::backdrop { background: var(--shade); backdrop-filter: blur(3px); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px 14px 22px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { font-weight: 400; font-size: 16px; margin: 0; }
+.dlg-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; }
+.dlg-body h3 { margin: 6px 0 -4px; font-size: 11.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--mu); }
+.dlg-foot { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; align-items: center; flex-wrap: wrap; }
+.hint { color: var(--mu); font-size: 12.5px; margin: 0; line-height: 1.55; }
+.drop { border: 1px dashed var(--line2); border-radius: 10px; padding: 30px; text-align: center; color: var(--mu); cursor: pointer; display: block; font-size: 13px; transition: .2s; }
+.drop:hover, .drop.hover { border-color: var(--ac); color: var(--tx); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.bulk { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+.staging { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.staging li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 138px 138px 28px; gap: 10px; align-items: center; }
+.staging img { width: 48px; height: 48px; object-fit: cover; border-radius: 5px; background: var(--s2); }
+.staging .x { color: var(--dim); font-size: 15px; }
+.staging .x:hover { color: var(--tx); }
+.staging .head { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.artist-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.artist-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.artist-list li:last-child { border-bottom: 0; }
+.artist-list .iconfield { grid-column: 2 / -1; }
+.icon.sm { width: 26px; height: 26px; border-radius: 7px; }
+.icon.sm:hover { color: var(--ac); }
+.tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); }
+.tabs button { padding: 6px 0 9px; color: var(--mu); border-bottom: 1px solid transparent; margin-bottom: -1px; display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.tabs button.on { color: var(--tx); border-color: var(--ac); }
+.drive { display: flex; flex-direction: column; gap: 10px; }
+.drive-search { display: flex; gap: 8px; }
+.drive-search input { flex: 1; }
+.crumbs { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--mu); flex-wrap: wrap; }
+.crumbs button { color: var(--mu); }
+.crumbs button:hover { color: var(--tx); }
+.crumbs span { color: var(--dim); }
+.drive-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: 9px; }
+.drive-list:empty { display: none; }
+.drive-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; cursor: pointer; }
+.drive-list li:last-child { border-bottom: 0; }
+.drive-list li:hover { background: var(--s2); }
+.drive-list li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drive-list li .dt { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.drive-list li.folder .nm { color: var(--tx); }
+.drive-list li svg { color: var(--mu); }
+.drive-list input[type=checkbox] { accent-color: var(--ac); width: 15px; height: 15px; margin: 0; }
+.drive-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* carrusel */
+.carousel { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow: hidden; cursor: default; }
+.carousel.idle { cursor: none; }
+.cr-stage { position: absolute; inset: calc(64px + env(safe-area-inset-top, 0px)) max(48px, env(safe-area-inset-right, 0px)) calc(96px + env(safe-area-inset-bottom, 0px)) max(48px, env(safe-area-inset-left, 0px)); touch-action: pan-y; }
+.cr-img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.1s ease; user-select: none; -webkit-user-drag: none; }
+.cr-img.on { opacity: 1; }
+.cr-img.kb { animation: kenburns var(--dur, 6s) linear both; }
+@keyframes kenburns { from { transform: scale(1); } to { transform: scale(1.045); } }
+.cr-period { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(24px, env(safe-area-inset-left, 0px)); font: 300 28px var(--f-disp); text-transform: capitalize; color: var(--tx); opacity: .85; transition: opacity .6s; }
+.cr-cap { position: absolute; left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(30px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 2px; max-width: 50vw; }
+.cr-cap #crTitle { font-size: 15px; }
+.cr-cap #crMeta { font-size: 12.5px; color: var(--mu); }
+.cr-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
+.cr-bar i { display: block; height: 100%; width: 0; background: var(--ac); opacity: .8; }
+.cr-ctrl { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 4px; padding: 4px 6px; background: var(--s1); border: 1px solid var(--line); border-radius: 12px; transition: opacity .4s, transform .4s; }
+.carousel.idle .cr-ctrl, .carousel.idle .cr-period { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.carousel.idle .cr-cap { opacity: .55; }
+.cr-count { color: var(--dim); font-size: 12px; padding: 0 8px; font-variant-numeric: tabular-nums; }
+#crShuffle.on { color: var(--ac); }
+@media (max-width: 860px) {
+  .cr-cap { max-width: 90vw; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .cr-ctrl { left: 50%; right: auto; transform: translateX(-50%); }
+  .carousel.idle .cr-ctrl { transform: translate(-50%, 6px); }
+  .cr-stage { inset: calc(56px + env(safe-area-inset-top, 0px)) 12px calc(150px + env(safe-area-inset-bottom, 0px)) 12px; }
+}
+.toggle { flex-direction: row; align-items: center; gap: 10px; font-size: 13px; color: var(--tx); cursor: pointer; flex-wrap: wrap; }
+.toggle input { accent-color: var(--ac); width: 16px; height: 16px; margin: 0; }
+.toggle small { color: var(--dim); font-size: 12px; }
+.artist-row { display: flex; align-items: center; gap: 6px; }
+.artist-row select { flex: 1; }
+.artist-list input[type=color] { width: 28px; height: 28px; padding: 0; border: 0; background: none; }
+
+.toast { position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); z-index: 50; background: var(--s2); border: 1px solid var(--line2); padding: 9px 16px; border-radius: 9px; font-size: 13px; opacity: 0; pointer-events: none; transition: .25s; max-width: 90vw; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 860px) {
+  .col { width: 72vw; max-width: 260px; }
+  .lb-stage { padding-left: 36px; padding-right: 36px; }
+  .lightbox.info .lb-stage { right: 0; bottom: 55vh; }
+  .lb-side { top: auto; left: 0; width: auto; max-height: 55vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; padding-top: 16px; transform: translateY(100%); }
+  .lb-cap { max-width: 70%; bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
+  .g-scroll { padding: 18px 40px; }
+  .staging li { grid-template-columns: 40px minmax(0, 1fr) 28px; }
+  .staging li input[type=date] { grid-column: 2; }
+  .two { grid-template-columns: 1fr; }
+  .track { padding: 4px 40px 18px; }
+}
+/* --- versión Drive --- */
+html, body { margin: 0; }
+#btnAdd, #btnSettings, #emptyAdd, #emptyDemo, #demoBanner { display: none !important; }
+.gate { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: grid; place-items: center; padding: 24px; }
+.gate-card { width: min(420px, 100%); display: flex; flex-direction: column; gap: 16px; text-align: left; }
+.gate-card .brand { font-size: 18px; }
+.gate-card p { margin: 0; }
+.gate-card .err { color: var(--danger); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div id="gate" class="gate">
+  <div class="gate-card">
+    <div class="brand">muse</div>
+    <p class="e-sub" id="gateMsg">Conecta tu Google Drive para ver tu galería.</p>
+    <label id="cidWrap" class="hidden">ID de cliente de Google (OAuth) <input id="cid" placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
+    <button class="primary" id="gateBtn">Conectar con Google</button>
+    <p class="err" id="gateErr"></p>
+    <button class="ghost hidden" id="cidChange">Cambiar ID de cliente</button>
+  </div>
+</div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">muse</div>
+    <nav id="artists" class="artists" aria-label="Artistas"></nav>
+    <div class="controls">
+      <button class="pill" id="btnScale" title="Agrupar por año o por mes"></button>
+      <button class="icon" id="btnField"></button>
+      <button class="icon" id="btnReload" title="Actualizar desde Drive" aria-label="Actualizar desde Drive"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
+      <button class="icon" id="btnLogout" title="Cerrar sesión de Google" aria-label="Cerrar sesión de Google"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
+      <button class="icon" id="btnPlay" title="Carrusel" aria-label="Ver en carrusel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+      <button class="icon" id="btnSettings" title="Artistas" aria-label="Artistas">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button class="icon add" id="btnAdd" title="Añadir piezas" aria-label="Añadir piezas"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+
+  <div class="substrip">
+    <div id="stats" class="stats"></div>
+    <a id="artistLink" class="icon sm hidden" target="_blank" rel="noopener"></a>
+    <div id="demoBanner" class="banner hidden">
+      <span>Ejemplo</span>
+      <button class="x-mini" id="demoHide" title="Ocultar ejemplo" aria-label="Ocultar ejemplo">✕</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <main id="timeline" class="timeline"><div id="track" class="track"></div></main>
+    <button class="edge left" id="tlPrev" aria-label="Ver periodos anteriores"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 6 4 22l12 16"/></svg></button>
+    <button class="edge right" id="tlNext" aria-label="Ver periodos siguientes"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m6 6 12 16L6 38"/></svg></button>
+    <div id="empty" class="empty hidden">
+      <p class="e-title" id="emptyTitle">Todavía no hay piezas</p>
+      <p class="e-sub" id="emptySub"></p>
+      <div class="e-actions">
+        <button class="primary" id="emptyAdd">Añadir piezas</button>
+        <button class="ghost" id="emptyDemo">Ver ejemplo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="gallery" class="gallery hidden" aria-label="Galería del periodo">
+  <header class="g-head">
+    <button class="icon" id="gBack" title="Volver (Esc)" aria-label="Volver"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="gTitle"></h2>
+    <span class="meta" id="gMeta"></span>
+    <button class="icon sm" id="gPlay" title="Ver este periodo en carrusel" aria-label="Ver este periodo en carrusel"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+    <span class="grow"></span>
+    <span class="meta" id="gWho"></span>
+    <a id="gLink" class="icon sm hidden" target="_blank" rel="noopener"></a>
+  </header>
+  <div class="g-body">
+    <div class="g-scroll" id="gScroll"><div id="masonry" class="masonry"></div></div>
+    <button class="edge left" id="gPrev" aria-label="Periodo anterior"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 6 4 22l12 16"/></svg><span class="peek"></span></button>
+    <button class="edge right" id="gNext" aria-label="Periodo siguiente"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m6 6 12 16L6 38"/></svg><span class="peek"></span></button>
+  </div>
+</section>
+
+<div id="lightbox" class="lightbox hidden" role="dialog" aria-label="Pieza">
+  <div class="lb-stage" id="lbStage">
+    <img id="lbImg" alt="" draggable="false">
+    <button class="zoom-chip hidden" id="zoomChip" title="Restablecer zoom (0)"></button>
+    <button class="edge left" id="lbPrev" aria-label="Pieza anterior"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 6 4 22l12 16"/></svg></button>
+    <button class="edge right" id="lbNext" aria-label="Pieza siguiente"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m6 6 12 16L6 38"/></svg></button>
+    <span class="lb-count" id="lbCount"></span>
+    <div class="lb-cap" id="lbCap"><span id="lbCapTitle"></span><span id="lbCapMeta"></span></div>
+    <div class="lb-tools">
+      <button class="icon" id="lbInfo" title="Detalles (I)" aria-label="Mostrar detalles" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+      <button class="icon" id="lbClose" title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+    </div>
+  </div>
+  <aside class="lb-side">
+    <div class="lb-top">
+      <a class="icon hidden" id="fOpen" target="_blank" rel="noopener" title="Abrir original" aria-label="Abrir original"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      <button class="icon danger" id="fDelete" title="Eliminar" aria-label="Eliminar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+      <span class="grow"></span>
+      <button class="icon" id="lbHideInfo" title="Ocultar detalles (I)" aria-label="Ocultar detalles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <input id="fTitle" class="bare title" placeholder="Sin título" aria-label="Título">
+    <div class="artist-row"><select id="fArtist" class="bare" aria-label="Artista"></select><a id="lbLink" class="icon sm hidden" target="_blank" rel="noopener"></a></div>
+    <label class="iconfield" title="Fecha de creación"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m14 4 6 6-9 9H5v-6z"/></svg><input type="date" id="fCreated" aria-label="Fecha de creación"></label>
+    <label class="iconfield" title="Fecha de publicación"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V4m0 0-4 4m4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><input type="date" id="fPublished" aria-label="Fecha de publicación"></label>
+    <label class="iconfield" title="Enlace al original"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><input id="fLink" type="url" placeholder="Enlace al original" aria-label="Enlace al original"></label>
+    <textarea id="fNotes" class="bare" rows="3" placeholder="Notas" aria-label="Notas"></textarea>
+    <p class="note hidden" id="lbNote"></p>
+    <div class="lb-actions">
+      <button class="primary" id="fSave">Guardar</button>
+    </div>
+  </aside>
+</div>
+
+<dialog id="addDialog" class="wide" aria-label="Añadir piezas">
+  <div class="dlg-head"><h2>Añadir piezas</h2><button class="icon" data-close aria-label="Cerrar">✕</button></div>
+  <div class="dlg-body">
+    <div class="two">
+      <label>Artista <select id="addArtist"></select></label>
+      <label id="newArtistWrap" class="hidden">Nombre del nuevo artista <input id="newArtistName" placeholder="Nombre"></label>
+    </div>
+    <label id="newProfileWrap" class="iconfield hidden" title="Perfil del artista (opcional)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input id="newArtistProfile" placeholder="Perfil: @usuario, x.com/…, instagram.com/…" aria-label="Perfil del artista"></label>
+    <div class="tabs hidden" id="srcTabs" role="tablist">
+      <button data-tab="files" class="on" role="tab">Archivos</button>
+      <button data-tab="drive" role="tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3h8l6 10-4 7H6l-4-7z"/><path d="M8 3l6 10h8M2 13h12l-4 7"/></svg>Google Drive</button>
+    </div>
+    <label class="drop" id="drop" data-panel="files">
+      <input type="file" id="fileInput" multiple accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <span>Arrastra imágenes o <u>elige archivos</u></span>
+    </label>
+    <div class="drive hidden" data-panel="drive">
+      <form class="drive-search" id="driveForm">
+        <input id="driveQuery" placeholder="Buscar imágenes o carpetas por nombre" aria-label="Buscar en Google Drive">
+        <button class="ghost" type="submit">Buscar</button>
+      </form>
+      <div class="crumbs" id="driveCrumbs"></div>
+      <ul class="drive-list" id="driveList"></ul>
+      <div class="drive-foot">
+        <span class="muted grow" id="driveStatus"></span>
+        <button class="ghost hidden" id="driveMore">Cargar más</button>
+        <button class="ghost hidden" id="driveAll">Marcar todas</button>
+        <button class="primary hidden" id="driveTake">Añadir</button>
+      </div>
+    </div>
+    <label class="iconfield" title="Enlace al original (opcional)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><input id="addLink" type="url" placeholder="Enlace al original (opcional)" aria-label="Enlace al original"></label>
+    <label class="toggle hidden" id="toDriveWrap"><input type="checkbox" id="toDrive"><span>Guardar también en Google Drive</span><small id="toDrivePath"></small></label>
+    <div class="bulk hidden" id="bulk">
+      <span class="muted">Todas:</span>
+      <label class="iconfield" title="Fecha de creación para todas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m14 4 6 6-9 9H5v-6z"/></svg><input type="date" id="bulkCreated" aria-label="Fecha de creación para todas"></label>
+      <label class="iconfield" title="Fecha de publicación para todas"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V4m0 0-4 4m4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><input type="date" id="bulkPublished" aria-label="Fecha de publicación para todas"></label>
+    </div>
+    <ul id="staging" class="staging"></ul>
+  </div>
+  <div class="dlg-foot">
+    <span class="muted grow" id="stageCount"></span>
+    <button class="ghost" data-close>Cancelar</button>
+    <button class="primary" id="btnCommit">Guardar</button>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog" aria-label="Artistas y datos">
+  <div class="dlg-head"><h2>Artistas</h2><button class="icon" data-close aria-label="Cerrar">✕</button></div>
+  <div class="dlg-body">
+    <ul id="artistList" class="artist-list"></ul>
+    <div class="sync hidden" id="syncBox">
+      <div class="row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--mu)"><path d="M8 3h8l6 10-4 7H6l-4-7z"/><path d="M8 3l6 10h8M2 13h12l-4 7"/></svg>
+        <span class="grow hint" id="syncStatus"></span>
+        <button class="ghost" id="btnSync">Sincronizar con Drive</button>
+      </div>
+    </div>
+    <div class="row"><span class="grow"></span><button class="ghost danger" id="btnWipe">Borrar todo</button></div>
+  </div>
+</dialog>
+
+<dialog id="confirmDialog" class="small" aria-label="Confirmar">
+  <div class="dlg-body"><p id="confirmMsg" style="margin:0"></p></div>
+  <div class="dlg-foot">
+    <button class="ghost" id="confirmNo">Cancelar</button>
+    <button class="primary danger-bg" id="confirmYes">Eliminar</button>
+  </div>
+</dialog>
+
+<section id="carousel" class="carousel hidden" aria-label="Carrusel">
+  <div class="cr-stage" id="crStage">
+    <img class="cr-img" id="crA" alt="" draggable="false">
+    <img class="cr-img" id="crB" alt="" draggable="false">
+  </div>
+  <div class="cr-period" id="crPeriod"></div>
+  <div class="cr-cap"><span id="crTitle"></span><span id="crMeta"></span></div>
+  <div class="cr-bar"><i id="crProgress"></i></div>
+  <div class="cr-ctrl" id="crCtrl">
+    <button class="icon" id="crPrev" title="Anterior (←)" aria-label="Anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon" id="crToggle" title="Pausa (espacio)" aria-label="Pausa"></button>
+    <button class="icon" id="crNext" title="Siguiente (→)" aria-label="Siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg></button>
+    <span class="cr-count" id="crCount"></span>
+    <button class="pill" id="crSpeed" title="Segundos por imagen"></button>
+    <button class="icon" id="crShuffle" title="Orden aleatorio" aria-label="Orden aleatorio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.5 0 2.7-1.4 3.7-3.2M14 9.2C15 7.6 16 7 17 7h3M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
+    <button class="icon" id="crFull" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="crClose" title="Cerrar (Esc)" aria-label="Cerrar carrusel">✕</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS_FULL = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const COLORS = ['#d9c3a0', '#9fb7d9', '#c9a0d9', '#a0d9b4', '#d9a0a0', '#d9d39a', '#a0d2d9', '#d9b09f'];
+const fmtDate = s => { if (!s) return '—'; const [y, m, d] = s.split('-'); return `${+d} ${MONTHS[+m - 1]} ${y}`; };
+const stripExt = n => n.replace(/\.[a-z0-9]{2,5}$/i, '');
+const isHttps = u => typeof u === 'string' && /^https:\/\//i.test(u.trim());
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/* ---------- preferencias del visitante ---------- */
+const prefs = { scale: 'year', field: 'created', filter: 'all', hideDemo: false, toDrive: true };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('muse.drive.prefs') || '{}')); } catch (e) { /* sin almacenamiento */ }
+prefs.hideDemo = true; // en esta versión nunca se muestra el ejemplo
+const savePrefs = () => { try { localStorage.setItem('muse.drive.prefs', JSON.stringify(prefs)); } catch (e) { /* sin almacenamiento */ } };
+
+/* ---------- almacenamiento ----------
+   nube: db (metadatos) + assets (imágenes) del artifact, compartidos y persistentes.
+   local: IndexedDB del navegador, si la nube no está disponible en esta vista. */
+const Store = {
+  mode: 'none', canWrite: false, db: null, assets: null, idb: null,
+  async init(onData) {
+    let db = null, assets = null;
+    if (window.claude && window.claude.use) {
+      try { [db, assets] = await Promise.all([window.claude.use('db'), window.claude.use('assets')]); } catch (e) { db = null; }
+    }
+    if (db) {
+      this.mode = 'cloud'; this.db = db; this.assets = assets; this.canWrite = !!assets;
+      const cache = { artists: [], pieces: [] }, seen = { artists: false, pieces: false };
+      const timer = setTimeout(() => onData(null, 'timeout'), 10000);
+      for (const name of ['artists', 'pieces']) {
+        db.collection(name).onSnapshot(snap => {
+          cache[name] = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+          seen[name] = true;
+          if (seen.artists && seen.pieces) { clearTimeout(timer); onData({ artists: cache.artists, pieces: cache.pieces }); }
+        }, err => { clearTimeout(timer); onData(null, err.code); });
+      }
+      return;
+    }
+    try {
+      this.idb = await new Promise((res, rej) => {
+        const r = indexedDB.open('muse', 1);
+        r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('artists', { keyPath: 'id' }); d.createObjectStore('pieces', { keyPath: 'id' }); d.createObjectStore('blobs'); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+      this.mode = 'local'; this.canWrite = true;
+      this.localReload = async () => onData({ artists: await this.idbAll('artists'), pieces: await this.idbAll('pieces') });
+      await this.localReload();
+    } catch (e) {
+      this.mode = 'none'; this.canWrite = false;
+      onData({ artists: [], pieces: [] });
+    }
+  },
+  idbTx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.idb.transaction(store, mode); const out = fn(t.objectStore(store));
+      t.oncomplete = () => res(out instanceof IDBRequest ? out.result : out); t.onerror = () => rej(t.error);
+    });
+  },
+  idbAll(s) { return this.idbTx(s, 'readonly', o => o.getAll()); },
+  async put(coll, obj) {
+    if (this.mode === 'cloud') {
+      const { id, ...body } = obj;
+      await this.db.collection(coll).doc(id).set(JSON.parse(JSON.stringify(body)));
+      markIndexDirty();
+    } else if (this.mode === 'local') { await this.idbTx(coll, 'readwrite', o => o.put(obj)); await this.localReload(); }
+  },
+  async remove(coll, id) {
+    if (this.mode === 'cloud') { await this.db.collection(coll).doc(id).delete(); markIndexDirty(); }
+    else if (this.mode === 'local') { await this.idbTx(coll, 'readwrite', o => o.delete(id)); await this.localReload(); }
+  },
+  // guarda la imagen completa y una miniatura; devuelve campos para la pieza
+  async saveImage(id, full, thumb) {
+    if (this.mode === 'cloud') {
+      const a = await this.assets.upload(full, { type: full.type });
+      const t = await this.assets.upload(thumb, { type: thumb.type });
+      return { asset: a.id, thumbAsset: t.id };
+    }
+    await this.idbTx('blobs', 'readwrite', o => o.put(full, id));
+    await this.idbTx('blobs', 'readwrite', o => o.put(thumb, id + ':t'));
+    return { hasBlob: true };
+  },
+  async removeImage(p) {
+    if (this.mode === 'cloud') {
+      for (const a of [p.asset, p.thumbAsset]) if (a) { try { await this.assets.delete(a); } catch (e) { /* ya no existe */ } }
+    } else if (this.mode === 'local') {
+      await this.idbTx('blobs', 'readwrite', o => { o.delete(p.id); return o.delete(p.id + ':t'); });
+    }
+  },
+  async blobUrl(key) {
+    if (urlCache.has(key)) return urlCache.get(key);
+    const b = await this.idbTx('blobs', 'readonly', o => o.get(key));
+    if (!b) return '';
+    const u = URL.createObjectURL(b); urlCache.set(key, u); return u;
+  },
+};
+const urlCache = new Map();
+
+/* ---------- estado ---------- */
+const state = { artists: [], pieces: [], demo: null, periods: [], galleryKey: null, lbList: [], lbIdx: -1, staging: [], loaded: false };
+const showingDemo = () => !!state.demo && !state.pieces.length && !prefs.hideDemo;
+const data = () => (showingDemo() ? state.demo : { artists: state.artists, pieces: state.pieces });
+const artistById = id => data().artists.find(a => a.id === id);
+const artistColor = id => artistById(id)?.color || '#888';
+
+/* ---------- imágenes ---------- */
+async function srcFor(p, size) {
+  if (p.driveId) return gdSrc(p.driveId, size);
+  if (p.demoSrc) return p.demoSrc;
+  if (p.asset) return '/_blob/' + (size === 'thumb' && p.thumbAsset ? p.thumbAsset : p.asset);
+  if (p.hasBlob && Store.mode === 'local') return Store.blobUrl(size === 'thumb' ? p.id + ':t' : p.id);
+  return '';
+}
+async function setImg(img, p, size) {
+  img.draggable = false;
+  img.onerror = async () => {
+    // si la miniatura de Drive falla, se descarga el archivo con la sesión de Google
+    if (p.driveId && !img.dataset.fallback) {
+      img.dataset.fallback = '1';
+      try { const u = await gdBlobUrl(p.driveId); if (u) { img.src = u; return; } } catch (e) { /* sigue abajo */ }
+    }
+    const box = img.parentElement;
+    if (box && !box.querySelector('.broken')) { const b = el('div', 'broken'); b.textContent = 'Imagen no disponible'; box.append(b); }
+  };
+  const src = await srcFor(p, size);
+  if (src) img.src = src; else img.onerror();
+}
+async function resizeTo(blob, max, type, q) {
+  const bmp = await createImageBitmap(blob);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = el('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const out = await new Promise(r => c.toBlob(r, type, q));
+  const dims = { w: bmp.width, h: bmp.height };
+  if (bmp.close) bmp.close();
+  return { blob: out, ...dims };
+}
+// imagen completa (máx. 2400 px si es enorme) + miniatura ligera para el mosaico
+async function prepareImage(file) {
+  const thumb = await resizeTo(file, 520, 'image/webp', 0.82);
+  let full = file;
+  if (Math.max(thumb.w, thumb.h) > 2400 || file.size > 8e6 || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
+    full = (await resizeTo(file, 2400, 'image/webp', 0.9)).blob;
+  }
+  return { full, thumb: thumb.blob, w: thumb.w, h: thumb.h };
+}
+
+/* ---------- periodos ---------- */
+const dateOf = p => (prefs.field === 'published' ? (p.published || p.created) : (p.created || p.published)) || '';
+const keyOf = d => (prefs.scale === 'year' ? d.slice(0, 4) : d.slice(0, 7));
+function nextKey(k) {
+  if (prefs.scale === 'year') return String(+k + 1);
+  let [y, m] = k.split('-').map(Number);
+  if (++m > 12) { m = 1; y++; }
+  return `${y}-${pad(m)}`;
+}
+function label(k) {
+  if (prefs.scale === 'year') return { main: k, sub: '', full: k };
+  const [y, m] = k.split('-');
+  return { main: MONTHS[+m - 1], sub: y, full: `${MONTHS_FULL[+m - 1]} ${y}` };
+}
+function visible() {
+  return data().pieces
+    .filter(p => (prefs.filter === 'all' || p.artistId === prefs.filter) && isDate(dateOf(p)))
+    .sort((a, b) => dateOf(a).localeCompare(dateOf(b)) || (a.addedAt || 0) - (b.addedAt || 0));
+}
+function buildPeriods(list) {
+  if (!list.length) return [];
+  const map = new Map();
+  for (const p of list) { const k = keyOf(dateOf(p)); if (!map.has(k)) map.set(k, []); map.get(k).push(p); }
+  const keys = [...map.keys()].sort(), last = keys[keys.length - 1], out = [];
+  for (let k = keys[0], g = 0; g < 5000; k = nextKey(k), g++) { out.push({ key: k, items: map.get(k) || [] }); if (k === last) break; }
+  return out;
+}
+function compress(periods) {
+  const out = [];
+  for (let i = 0; i < periods.length;) {
+    if (periods[i].items.length) { out.push(periods[i++]); continue; }
+    let j = i; while (j < periods.length && !periods[j].items.length) j++;
+    const run = periods.slice(i, j);
+    if (run.length >= 3) out.push({ gap: true, count: run.length }); else out.push(...run);
+    i = j;
+  }
+  return out;
+}
+const nonEmpty = () => state.periods.filter(p => p.items.length);
+
+/* ---------- barra superior ---------- */
+function renderTop() {
+  const { artists, pieces } = data();
+  if (prefs.filter !== 'all' && !artists.some(a => a.id === prefs.filter)) prefs.filter = 'all';
+  const nav = $('#artists'); nav.innerHTML = '';
+  const mk = (id, name, color) => {
+    const b = el('button', 'chip' + (prefs.filter === id ? ' on' : ''));
+    if (color) { const i = el('i'); i.style.background = color; b.append(i); }
+    b.append(name);
+    b.onclick = () => { prefs.filter = id; savePrefs(); renderTop(); renderTimeline(true); };
+    nav.append(b);
+  };
+  if (artists.length > 1) mk('all', 'Todos');
+  for (const a of artists) mk(a.id, a.name, a.color);
+  $('#btnScale').textContent = prefs.scale === 'year' ? 'Año' : 'Mes';
+  const bf = $('#btnField');
+  const byPub = prefs.field === 'published';
+  bf.innerHTML = byPub ? ICON_PUB : ICON_CREATE;
+  bf.title = byPub ? 'Ordenado por fecha de publicación' : 'Ordenado por fecha de creación';
+  bf.setAttribute('aria-label', bf.title);
+  setProfileLink($('#artistLink'), prefs.filter === 'all' ? null : artistById(prefs.filter));
+  $('#demoBanner').classList.toggle('hidden', !showingDemo());
+  $('#btnAdd').classList.toggle('hidden', !Store.canWrite);
+  $('#emptyAdd').classList.toggle('hidden', !Store.canWrite);
+}
+/* ---------- perfil del artista ---------- */
+// acepta @usuario (X), dominios sin protocolo o URLs; siempre devuelve https:// o ''
+function normalizeProfile(v) {
+  v = (v || '').trim();
+  if (!v) return '';
+  if (/^@[\w.]{1,30}$/.test(v)) return 'https://x.com/' + v.slice(1);
+  if (/^http:\/\//i.test(v)) v = 'https://' + v.slice(7);
+  if (!/^https:\/\//i.test(v)) { if (!/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v)) return null; v = 'https://' + v; }
+  try { const u = new URL(v); return u.protocol === 'https:' ? u.href : null; } catch (e) { return null; }
+}
+const NETWORKS = [
+  { re: /(^|\.)(x|twitter)\.com$/, name: 'X', svg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>' },
+  { re: /(^|\.)instagram\.com$/, name: 'Instagram', svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>' },
+  { re: /(^|\.)(behance\.net|artstation\.com|dribbble\.com|deviantart\.com|tumblr\.com|threads\.net|bsky\.app|tiktok\.com|youtube\.com|cara\.app)$/, name: '', svg: '' },
+];
+const ICON_PROFILE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
+function profileInfo(url) {
+  let host = '';
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return null; }
+  const n = NETWORKS.find(x => x.re.test(host));
+  return { svg: (n && n.svg) || ICON_PROFILE, name: (n && n.name) || host };
+}
+// rellena un <a> con el icono de la red del artista, o lo oculta
+function setProfileLink(a, artist) {
+  const url = artist && isHttps(artist.profile) ? artist.profile : '';
+  const info = url && profileInfo(url);
+  a.classList.toggle('hidden', !info);
+  if (!info) { a.removeAttribute('href'); return; }
+  a.href = url;
+  a.innerHTML = info.svg;
+  a.title = `${artist.name} en ${info.name}`;
+  a.setAttribute('aria-label', a.title);
+}
+function profileField(value, id, onSave) {
+  const lab = el('label', 'iconfield');
+  lab.title = 'Perfil del artista';
+  lab.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+  const i = el('input'); i.id = id; i.value = value || ''; i.placeholder = 'Perfil: @usuario, x.com/…, instagram.com/…'; i.setAttribute('aria-label', 'Perfil del artista');
+  i.disabled = !Store.canWrite;
+  i.onchange = () => {
+    const v = normalizeProfile(i.value);
+    if (v === null) return toast('Ese enlace no parece válido. Prueba con @usuario o una dirección web.');
+    i.value = v; onSave(v);
+  };
+  lab.append(i);
+  return lab;
+}
+
+function renderStats(list) {
+  const s = $('#stats');
+  if (!list.length) { s.innerHTML = ''; return; }
+  const y1 = dateOf(list[0]).slice(0, 4), y2 = dateOf(list[list.length - 1]).slice(0, 4);
+  s.innerHTML = `<b>${list.length}</b><span>${y1 === y2 ? y1 : `${y1} – ${y2}`}</span>`;
+  s.title = `${list.length} piezas`;
+}
+
+/* ---------- línea de tiempo ---------- */
+const tl = $('#timeline'), track = $('#track');
+function renderTimeline(scrollToEnd) {
+  const list = visible();
+  state.periods = buildPeriods(list);
+  const ne = nonEmpty();
+  const max = Math.max(1, ...ne.map(p => p.items.length));
+  const showDots = prefs.filter === 'all' && data().artists.length > 1;
+  track.innerHTML = '';
+  const empty = $('#empty');
+  empty.classList.toggle('hidden', list.length > 0);
+  if (!list.length) {
+    if (!state.loaded) { $('#emptyTitle').textContent = 'Cargando…'; $('#emptySub').textContent = ''; }
+    else if (data().pieces.length) { $('#emptyTitle').textContent = 'Sin piezas'; $('#emptySub').textContent = ''; }
+    else { $('#emptyTitle').textContent = 'Todavía no hay piezas'; $('#emptySub').textContent = ''; }
+    $('#emptyDemo').classList.toggle('hidden', !state.loaded || !!state.pieces.length);
+    $('.e-actions').classList.toggle('hidden', !state.loaded);
+  }
+  for (const per of compress(state.periods)) {
+    if (per.gap) {
+      const g = el('div', 'col gap');
+      const sp = el('span'); sp.textContent = `${per.count} ${prefs.scale === 'year' ? 'años' : 'meses'} sin piezas`; g.append(sp);
+      track.append(g); continue;
+    }
+    const l = label(per.key), n = per.items.length;
+    if (!n) { const v = el('div', 'col void'); const sp = el('span'); sp.textContent = `${l.main} ${l.sub}`; v.append(sp); track.append(v); continue; }
+    const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
+    const col = el('section', 'col' + (n > 12 ? ' wide' : ''));
+    col.tabIndex = 0;
+    col.dataset.key = per.key;
+    col.setAttribute('aria-label', `${l.full}, ${n} piezas`);
+    col.innerHTML = `<header><div><span class="main">${esc(l.main)}</span><span class="sub">${esc(l.sub)}</span></div><div class="cnt">${n}</div><div class="bar"><i style="width:${(n / max) * 100}%"></i></div></header><div class="mosaic c${cols}"></div>`;
+    const mosaic = $('.mosaic', col);
+    per.items.forEach((p, i) => {
+      const t = el('div', 'tile');
+      if (cols === 3 && n > 5 && i % 7 === 0) t.classList.add('big');
+      const img = new Image(); img.alt = p.title || ''; img.decoding = 'async'; img.loading = 'lazy';
+      setImg(img, p, 'thumb'); t.append(img);
+      if (showDots) { const d = el('i', 'dot'); d.style.background = artistColor(p.artistId); t.append(d); }
+      mosaic.append(t);
+    });
+    col.addEventListener('click', () => { if (!drag.moved) openGallery(per.key, col); });
+    col.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGallery(per.key, col); } });
+    track.append(col);
+  }
+  requestAnimationFrame(() => {
+    $$('.mosaic', track).forEach(m => m.classList.toggle('over', m.scrollHeight > m.clientHeight + 2));
+    if (scrollToEnd) {
+      stopGlide();
+      tl.scrollLeft = tl.scrollWidth;
+      // las columnas visibles entran escalonadas, de la más reciente hacia atrás
+      const vw = tl.getBoundingClientRect();
+      const inView = $$('.col', track).filter(c => { const r = c.getBoundingClientRect(); return r.right > vw.left && r.left < vw.right; });
+      inView.reverse().forEach((c, i) => animIn(c, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 520, Math.min(i, 8) * 55));
+    }
+    updateEdges();
+  });
+  renderStats(list);
+}
+function updateEdges() {
+  $('#tlPrev').disabled = tl.scrollLeft <= 4;
+  $('#tlNext').disabled = tl.scrollLeft + tl.clientWidth >= tl.scrollWidth - 4;
+}
+/* desplazamiento suave: un objetivo al que la posición se acerca con amortiguación */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sc = { pos: 0, target: 0, raf: 0 };
+const maxX = () => Math.max(0, tl.scrollWidth - tl.clientWidth);
+function glideTo(x) {
+  if (!sc.raf) sc.pos = tl.scrollLeft;
+  sc.target = Math.max(0, Math.min(x, maxX()));
+  if (REDUCED) { tl.scrollLeft = sc.pos = sc.target; return; }
+  if (!sc.raf) sc.raf = requestAnimationFrame(glide);
+}
+function glide() {
+  const d = sc.target - sc.pos;
+  if (Math.abs(d) < 0.4) { sc.pos = sc.target; tl.scrollLeft = sc.pos; sc.raf = 0; return; }
+  sc.pos += d * 0.12;
+  tl.scrollLeft = sc.pos;
+  sc.raf = requestAnimationFrame(glide);
+}
+const stopGlide = () => { if (sc.raf) cancelAnimationFrame(sc.raf); sc.raf = 0; };
+const baseX = () => (sc.raf ? sc.target : tl.scrollLeft);
+
+const drag = { down: false, moved: false, x: 0, sl: 0, lx: 0, lt: 0, v: 0 };
+tl.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.pointerType === 'touch') return;
+  stopGlide();
+  Object.assign(drag, { down: true, moved: false, x: e.clientX, sl: tl.scrollLeft, lx: e.clientX, lt: performance.now(), v: 0 });
+});
+window.addEventListener('pointermove', e => {
+  if (!drag.down) return;
+  const dx = e.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; tl.classList.add('dragging'); }
+  if (!drag.moved) return;
+  tl.scrollLeft = drag.sl - dx;
+  const now = performance.now(), dt = Math.max(1, now - drag.lt);
+  drag.v = drag.v * 0.6 + ((e.clientX - drag.lx) / dt) * 0.4; // px/ms, suavizada
+  drag.lx = e.clientX; drag.lt = now;
+});
+window.addEventListener('pointerup', () => {
+  if (!drag.down) return;
+  drag.down = false;
+  tl.classList.remove('dragging');
+  if (drag.moved && performance.now() - drag.lt < 80) glideTo(tl.scrollLeft - drag.v * 320); // inercia al soltar
+  setTimeout(() => { drag.moved = false; }, 0);
+});
+tl.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    e.preventDefault();
+    const k = e.deltaMode === 1 ? 32 : 1;
+    glideTo(baseX() + e.deltaY * k * 1.1);
+  }
+}, { passive: false });
+tl.addEventListener('scroll', updateEdges, { passive: true });
+window.addEventListener('resize', updateEdges);
+const stepTimeline = dir => glideTo(baseX() + dir * tl.clientWidth * 0.8);
+
+/* utilidades de animación (Web Animations API) */
+const EASE_OUT = 'cubic-bezier(.16,.84,.3,1)', EASE_IN = 'cubic-bezier(.5,0,.75,.2)';
+function animIn(node, frames, ms = 360, delay = 0) {
+  if (REDUCED || !node.animate) return null;
+  return node.animate(frames, { duration: ms, delay, easing: EASE_OUT, fill: 'backwards' });
+}
+async function animOut(node, frames, ms = 200) {
+  if (REDUCED || !node.animate) return () => {};
+  const a = node.animate(frames, { duration: ms, easing: EASE_IN, fill: 'forwards' });
+  try { await a.finished; } catch (e) { /* interrumpida */ }
+  return () => a.cancel();
+}
+$('#tlPrev').onclick = () => stepTimeline(-1);
+$('#tlNext').onclick = () => stepTimeline(1);
+
+/* ---------- galería ---------- */
+const galleryOpen = () => !$('#gallery').classList.contains('hidden');
+// la galería crece desde la columna pulsada y vuelve a ella al cerrarse
+function originFrom(node) {
+  if (!node) return 'center';
+  const r = node.getBoundingClientRect();
+  return `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+}
+function openGallery(key, fromCol) {
+  state.galleryKey = key;
+  const g = $('#gallery');
+  g.classList.remove('hidden');
+  g.style.transformOrigin = originFrom(fromCol);
+  renderGallery(0, true);
+  animIn(g, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], 440);
+  $('#gBack').focus({ preventScroll: true });
+}
+let galleryClosing = false;
+async function closeGallery() {
+  const g = $('#gallery');
+  if (galleryClosing || g.classList.contains('hidden')) return;
+  galleryClosing = true;
+  const col = track.querySelector(`.col[data-key="${state.galleryKey}"]`);
+  if (col) {
+    const r = col.getBoundingClientRect(), vw = tl.getBoundingClientRect();
+    if (r.left < vw.left || r.right > vw.right) { stopGlide(); tl.scrollLeft += r.left - vw.left - (vw.width - r.width) / 2; }
+  }
+  g.style.transformOrigin = originFrom(col);
+  const done = await animOut(g, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.92)' }], 260);
+  g.classList.add('hidden');
+  done();
+  if (col) { animIn(col, [{ transform: 'scale(.97)', borderColor: 'var(--ac)' }, { transform: 'none' }], 500); col.focus({ preventScroll: true }); }
+  state.galleryKey = null;
+  galleryClosing = false;
+}
+function renderGallery(dir, opening) {
+  const ne = nonEmpty();
+  let idx = ne.findIndex(p => p.key === state.galleryKey);
+  if (idx < 0) {
+    if (!ne.length) return closeGallery();
+    idx = ne.findIndex(p => p.key > state.galleryKey);
+    if (idx < 0) idx = ne.length - 1;
+    state.galleryKey = ne[idx].key;
+  }
+  const per = ne[idx], l = label(per.key);
+  $('#gTitle').textContent = l.full;
+  $('#gMeta').textContent = per.items.length;
+  $('#gWho').textContent = prefs.filter === 'all' ? '' : artistById(prefs.filter)?.name || '';
+  setProfileLink($('#gLink'), prefs.filter === 'all' ? null : artistById(prefs.filter));
+  const m = $('#masonry'); m.innerHTML = '';
+  for (const p of per.items) {
+    const f = el('button', 'm-item');
+    const img = new Image(); img.alt = p.title || ''; img.decoding = 'async'; img.loading = 'lazy';
+    if (p.w && p.h) img.style.aspectRatio = `${p.w} / ${p.h}`;
+    setImg(img, p, 'full');
+    const cap = el('span', 'cap');
+    const a = el('span'); a.textContent = p.title || 'Sin título';
+    const b = el('span'); b.textContent = fmtDate(dateOf(p));
+    cap.append(a, b); f.append(img, cap);
+    f.onclick = () => openLightbox(p.id);
+    m.append(f);
+  }
+  $('#gScroll').scrollTop = 0;
+  if (dir) {
+    animIn(m, [{ opacity: 0, transform: `translateX(${dir * 48}px)` }, { opacity: 1, transform: 'none' }], 420);
+    animIn($('#gTitle'), [{ opacity: 0, transform: `translateX(${dir * 16}px)` }, { opacity: 1, transform: 'none' }], 380);
+  }
+  if (dir || opening) {
+    [...m.children].slice(0, 16).forEach((f, i) => animIn(f, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 460, 60 + i * 30));
+  }
+  const prev = ne[idx - 1], next = ne[idx + 1];
+  $('#gPrev').disabled = !prev; $('#gNext').disabled = !next;
+  $('#gPrev .peek').textContent = prev ? label(prev.key).full : '';
+  $('#gNext .peek').textContent = next ? label(next.key).full : '';
+}
+function stepGallery(dir) {
+  const ne = nonEmpty(), idx = ne.findIndex(p => p.key === state.galleryKey), t = ne[idx + dir];
+  if (!t) return; state.galleryKey = t.key; renderGallery(dir);
+}
+$('#gPrev').onclick = () => stepGallery(-1);
+$('#gNext').onclick = () => stepGallery(1);
+$('#gBack').onclick = closeGallery;
+
+/* ---------- visor ---------- */
+const lbOpen = () => !$('#lightbox').classList.contains('hidden');
+function openLightbox(id) {
+  state.lbList = visible(); state.lbIdx = state.lbList.findIndex(p => p.id === id);
+  if (state.lbIdx < 0) return;
+  const lb = $('#lightbox');
+  lb.classList.remove('hidden'); showLb();
+  animIn(lb, [{ opacity: 0 }, { opacity: 1 }], 280);
+  animIn($('#lbImg'), [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], 460);
+}
+// panel de detalles: cerrado por defecto para que la imagen sea la protagonista
+function setInfo(open) {
+  const lb = $('#lightbox');
+  lb.classList.toggle('info', open);
+  $('#lbInfo').setAttribute('aria-pressed', String(open));
+  if (open) resetZoom(true);
+}
+$('#lbInfo').onclick = () => setInfo(!$('#lightbox').classList.contains('info'));
+$('#lbHideInfo').onclick = () => setInfo(false);
+function fillArtistSelect(sel, selected, withNew) {
+  sel.innerHTML = '';
+  for (const a of data().artists) { const o = el('option'); o.value = a.id; o.textContent = a.name; sel.append(o); }
+  if (withNew) { const o = el('option'); o.value = '__new'; o.textContent = '+ Nuevo artista…'; sel.append(o); }
+  sel.value = selected && [...sel.options].some(o => o.value === selected) ? selected : (sel.options[0]?.value || '');
+}
+function showLb() {
+  const p = state.lbList[state.lbIdx];
+  if (!p) return closeLightbox();
+  resetZoom(false);
+  const img = $('#lbImg'); img.removeAttribute('src'); img.alt = p.title || ''; setImg(img, p, 'full');
+  $('#lbCount').textContent = `${state.lbIdx + 1} / ${state.lbList.length}`;
+  $('#lbCapTitle').textContent = p.title || '';
+  $('#lbCapMeta').textContent = [artistById(p.artistId)?.name, fmtDate(dateOf(p))].filter(Boolean).join(' · ');
+  $('#lbPrev').disabled = state.lbIdx === 0;
+  $('#lbNext').disabled = state.lbIdx === state.lbList.length - 1;
+  $('#fTitle').value = p.title || '';
+  fillArtistSelect($('#fArtist'), p.artistId, false);
+  setProfileLink($('#lbLink'), artistById(p.artistId));
+  $('#fCreated').value = p.created || '';
+  $('#fPublished').value = p.published || '';
+  $('#fLink').value = p.link || '';
+  $('#fNotes').value = p.notes || '';
+  const open = $('#fOpen');
+  open.classList.toggle('hidden', !isHttps(p.link));
+  if (isHttps(p.link)) open.href = p.link.trim();
+  const editable = Store.canWrite && !p.demoSrc;
+  $$('.lb-side input, .lb-side select, .lb-side textarea').forEach(i => (i.disabled = !editable));
+  $('#fSave').classList.toggle('hidden', !editable);
+  $('#fDelete').classList.toggle('hidden', !editable);
+  const note = $('#lbNote');
+  note.classList.toggle('hidden', editable);
+  note.textContent = p.demoSrc ? 'Ejemplo' : 'Solo lectura';
+  $('.lb-actions').classList.toggle('hidden', !editable);
+}
+function stepLb(dir) {
+  const n = state.lbIdx + dir;
+  if (n < 0 || n >= state.lbList.length) return;
+  state.lbIdx = n; showLb();
+  animIn($('#lbImg'), [{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: 'none' }], 380);
+}
+let lbClosing = false;
+async function closeLightbox() {
+  const lb = $('#lightbox');
+  if (lbClosing || lb.classList.contains('hidden')) return;
+  lbClosing = true;
+  const p = state.lbList[state.lbIdx];
+  animOut($('#lbImg'), [{ transform: 'none' }, { transform: 'scale(.96)' }], 220);
+  const done = await animOut(lb, [{ opacity: 1 }, { opacity: 0 }], 220);
+  lb.classList.add('hidden');
+  done(); $('#lbImg').getAnimations().forEach(a => a.cancel());
+  lbClosing = false;
+  if (p && galleryOpen()) { const k = keyOf(dateOf(p)); if (k !== state.galleryKey) { state.galleryKey = k; renderGallery(0); } }
+}
+/* ---------- zoom del visor ----------
+   transform = translate(T) scale(s) alrededor del centro de la imagen.
+   Para que el punto bajo el cursor/dedos no se mueva: T' = p - C - (s'/s)(p - C - T). */
+const Z = { s: 1, x: 0, y: 0, pts: new Map(), pinch: null, pan: null, swipe: null, lastTap: 0 };
+const ZMAX = 6;
+const lbImg = $('#lbImg'), lbStage = $('#lbStage');
+function applyZoom(anim) {
+  lbImg.style.transition = anim && !REDUCED ? 'transform .32s cubic-bezier(.16,.84,.3,1)' : 'none';
+  lbImg.style.transform = Z.s === 1 && !Z.x && !Z.y ? '' : `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
+  lbStage.classList.toggle('zoomed', Z.s > 1.01);
+  const chip = $('#zoomChip');
+  chip.classList.toggle('hidden', Z.s <= 1.01);
+  chip.textContent = `${Math.round(Z.s * 100)} %`;
+}
+function clampPan() {
+  const w = lbImg.offsetWidth, h = lbImg.offsetHeight;
+  const sw = lbStage.clientWidth, sh = lbStage.clientHeight;
+  const mx = Math.max(0, (w * Z.s - sw) / 2 + 40), my = Math.max(0, (h * Z.s - sh) / 2 + 40);
+  Z.x = Math.max(-mx, Math.min(mx, Z.x));
+  Z.y = Math.max(-my, Math.min(my, Z.y));
+}
+function zoomAt(ns, px, py, anim) {
+  ns = Math.max(1, Math.min(ZMAX, ns));
+  const r = lbImg.getBoundingClientRect();
+  const cx = r.left + r.width / 2 - Z.x, cy = r.top + r.height / 2 - Z.y; // centro sin transformar
+  const k = ns / Z.s;
+  Z.x = px - cx - k * (px - cx - Z.x);
+  Z.y = py - cy - k * (py - cy - Z.y);
+  Z.s = ns;
+  if (ns === 1) { Z.x = 0; Z.y = 0; } else clampPan();
+  applyZoom(anim);
+}
+function zoomCenter(ns) { const r = lbStage.getBoundingClientRect(); zoomAt(ns, r.left + r.width / 2, r.top + r.height / 2, true); }
+function resetZoom(anim) { Z.s = 1; Z.x = 0; Z.y = 0; Z.pts.clear(); Z.pinch = Z.pan = Z.swipe = null; applyZoom(anim); }
+$('#zoomChip').onclick = () => resetZoom(true);
+
+lbStage.addEventListener('wheel', e => {
+  if (!lbImg.src) return;
+  e.preventDefault();
+  const k = e.deltaMode === 1 ? 16 : 1;
+  zoomAt(Z.s * Math.exp(-e.deltaY * k * (e.ctrlKey ? 0.01 : 0.0022)), e.clientX, e.clientY, false);
+}, { passive: false });
+lbImg.addEventListener('dblclick', e => {
+  if (Z.s > 1.01) resetZoom(true); else zoomAt(2.5, e.clientX, e.clientY, true);
+});
+lbImg.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  lbImg.setPointerCapture(e.pointerId);
+  Z.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (Z.pts.size === 2) {
+    const [a, b] = [...Z.pts.values()];
+    Z.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: Z.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    Z.pan = Z.swipe = null;
+  } else if (Z.pts.size === 1) {
+    if (Z.s > 1.01) { Z.pan = { x: e.clientX, y: e.clientY }; lbStage.classList.add('panning'); }
+    else Z.swipe = { x: e.clientX, y: e.clientY, t: performance.now() };
+  }
+});
+lbImg.addEventListener('pointermove', e => {
+  if (!Z.pts.has(e.pointerId)) return;
+  Z.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (Z.pinch && Z.pts.size >= 2) {
+    const [a, b] = [...Z.pts.values()];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    zoomAt(Z.pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / Z.pinch.d, mx, my, false);
+    if (Z.s > 1) { Z.x += mx - Z.pinch.mx; Z.y += my - Z.pinch.my; clampPan(); applyZoom(false); } // seguir el punto medio
+    Z.pinch.mx = mx; Z.pinch.my = my;
+  } else if (Z.pan) {
+    Z.x += e.clientX - Z.pan.x; Z.y += e.clientY - Z.pan.y;
+    Z.pan = { x: e.clientX, y: e.clientY };
+    clampPan(); applyZoom(false);
+  } else if (Z.swipe) {
+    const dx = e.clientX - Z.swipe.x;
+    lbImg.style.transition = 'none';
+    lbImg.style.transform = `translateX(${dx * 0.5}px)`;
+  }
+});
+function endPointer(e) {
+  if (!Z.pts.has(e.pointerId)) return;
+  Z.pts.delete(e.pointerId);
+  lbStage.classList.remove('panning');
+  if (Z.pinch && Z.pts.size < 2) {
+    Z.pinch = null;
+    if (Z.s < 1.05) resetZoom(true);
+    const rest = [...Z.pts.values()][0];
+    if (rest && Z.s > 1.01) Z.pan = { x: rest.x, y: rest.y };
+    return;
+  }
+  if (Z.swipe) {
+    const dx = e.clientX - Z.swipe.x, dy = e.clientY - Z.swipe.y, dt = performance.now() - Z.swipe.t;
+    Z.swipe = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) { lbImg.style.transform = ''; stepLb(dx < 0 ? 1 : -1); return; }
+    applyZoom(true);
+    // doble toque (táctil): alterna el zoom
+    if (e.pointerType !== 'mouse' && Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 300) {
+      const now = performance.now();
+      if (now - Z.lastTap < 320) { Z.lastTap = 0; zoomAt(2.5, e.clientX, e.clientY, true); }
+      else Z.lastTap = now;
+    }
+    return;
+  }
+  if (Z.pan && !Z.pts.size) {
+    Z.pan = null;
+    if (e.pointerType !== 'mouse') {
+      const now = performance.now();
+      if (now - Z.lastTap < 320) { Z.lastTap = 0; resetZoom(true); } else Z.lastTap = now;
+    }
+  }
+}
+lbImg.addEventListener('pointerup', endPointer);
+lbImg.addEventListener('pointercancel', endPointer);
+window.addEventListener('resize', () => { if (lbOpen() && Z.s > 1) { clampPan(); applyZoom(false); } });
+
+$('#lbPrev').onclick = () => stepLb(-1);
+$('#lbNext').onclick = () => stepLb(1);
+$('#lbClose').onclick = closeLightbox;
+$('#lbStage').addEventListener('click', e => { if (e.target.id === 'lbStage') closeLightbox(); });
+
+$('#fSave').onclick = async () => {
+  const p = state.lbList[state.lbIdx];
+  if (!p || p.demoSrc) return;
+  const created = $('#fCreated').value, published = $('#fPublished').value;
+  if (!created && !published) return toast('Pon al menos una fecha');
+  const link = $('#fLink').value.trim();
+  if (link && !isHttps(link)) return toast('El enlace debe empezar por https://');
+  const next = { ...p, title: $('#fTitle').value.trim(), artistId: $('#fArtist').value, created, published, link, notes: $('#fNotes').value };
+  const btn = $('#fSave'); btn.disabled = true;
+  try { await Store.put('pieces', next); pendingLb = next.id; toast('Guardado'); }
+  catch (e) { toast('No se pudo guardar. Inténtalo de nuevo.'); }
+  btn.disabled = false;
+};
+let pendingLb = null;
+$('#fDelete').onclick = async () => {
+  const p = state.lbList[state.lbIdx];
+  if (!p || p.demoSrc) return;
+  if (!(await askConfirm(`¿Eliminar “${p.title || 'Sin título'}”? No se puede deshacer.`))) return;
+  try {
+    await Store.remove('pieces', p.id);
+    await Store.removeImage(p);
+    toast('Pieza eliminada');
+  } catch (e) { toast('No se pudo eliminar. Inténtalo de nuevo.'); }
+};
+
+/* ---------- teclado ---------- */
+/* ---------- carrusel ----------
+   Recorre la obra visible (filtro actual) en orden cronológico, con fundido entre imágenes.
+   Enlace directo: añade #carrusel al final de la dirección del artifact. */
+const ICON_PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 5v14M15 5v14"/></svg>';
+const ICON_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+const SPEEDS = [4, 6, 10];
+const CR = { list: [], i: 0, playing: true, timer: 0, front: 'crA', speed: 6, shuffle: false, idleT: 0, lastKey: '', sx: null };
+try { const s = +prefs.crSpeed; if (SPEEDS.includes(s)) CR.speed = s; } catch (e) { /* */ }
+const crOpen = () => !$('#carousel').classList.contains('hidden');
+const shuffled = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+function openCarousel(startId) {
+  const base = visible();
+  if (!base.length) return toast('No hay piezas para mostrar');
+  CR.list = CR.shuffle ? shuffled(base) : base;
+  CR.i = Math.max(0, CR.list.findIndex(p => p.id === startId));
+  CR.lastKey = '';
+  const c = $('#carousel');
+  c.classList.remove('hidden');
+  animIn(c, [{ opacity: 0 }, { opacity: 1 }], 500);
+  CR.playing = true;
+  crShow(0);
+  crWake();
+  if (location.hash !== '#carrusel') { try { history.replaceState(null, '', '#carrusel'); } catch (e) { /* */ } }
+}
+async function closeCarousel() {
+  if (!crOpen()) return;
+  clearTimeout(CR.timer); clearTimeout(CR.idleT);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  const c = $('#carousel');
+  const done = await animOut(c, [{ opacity: 1 }, { opacity: 0 }], 300);
+  c.classList.add('hidden'); done();
+  ['crA', 'crB'].forEach(id => { const im = $('#' + id); im.classList.remove('on', 'kb'); im.removeAttribute('src'); });
+  if (location.hash === '#carrusel') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* */ } }
+}
+async function crShow(dir) {
+  clearTimeout(CR.timer);
+  const p = CR.list[CR.i];
+  if (!p) return;
+  const back = CR.front === 'crA' ? 'crB' : 'crA';
+  const nb = $('#' + back), nf = $('#' + CR.front);
+  const src = await srcFor(p, 'full');
+  nb.classList.remove('kb', 'on');
+  nb.alt = p.title || '';
+  await new Promise(res => { nb.onload = nb.onerror = res; nb.src = src || ''; if (nb.complete && nb.naturalWidth) res(); });
+  if (CR.list[CR.i] !== p) return; // el usuario ya pasó a otra
+  nb.style.setProperty('--dur', `${CR.speed + 1.2}s`);
+  void nb.offsetWidth;
+  if (!REDUCED) nb.classList.add('kb');
+  nb.classList.add('on');
+  nf.classList.remove('on');
+  CR.front = back;
+  // textos
+  $('#crTitle').textContent = p.title || 'Sin título';
+  const who = artistById(p.artistId)?.name || '';
+  $('#crMeta').textContent = [who, fmtDate(dateOf(p))].filter(Boolean).join(' · ');
+  $('#crCount').textContent = `${CR.i + 1} / ${CR.list.length}`;
+  const key = keyOf(dateOf(p));
+  if (key !== CR.lastKey) {
+    CR.lastKey = key;
+    const per = $('#crPeriod'); per.textContent = label(key).full;
+    animIn(per, [{ opacity: 0, transform: `translateX(${(dir || 1) * 14}px)` }, { opacity: .85, transform: 'none' }], 700);
+  }
+  // precarga la siguiente
+  const nx = CR.list[(CR.i + 1) % CR.list.length];
+  if (nx) srcFor(nx, 'full').then(s => { if (s) { const im = new Image(); im.src = s; } });
+  crProgress();
+  crSchedule();
+}
+function crProgress() {
+  const bar = $('#crProgress');
+  bar.style.transition = 'none'; bar.style.width = '0';
+  if (!CR.playing) return;
+  void bar.offsetWidth;
+  bar.style.transition = `width ${CR.speed}s linear`; bar.style.width = '100%';
+}
+function crSchedule() {
+  clearTimeout(CR.timer);
+  $('#crToggle').innerHTML = CR.playing ? ICON_PAUSE : ICON_PLAY;
+  $('#crToggle').title = CR.playing ? 'Pausa (espacio)' : 'Reproducir (espacio)';
+  if (CR.playing && !document.hidden) CR.timer = setTimeout(() => crStep(1), CR.speed * 1000);
+}
+function crStep(dir) {
+  if (!CR.list.length) return;
+  CR.i = (CR.i + dir + CR.list.length) % CR.list.length;
+  crShow(dir);
+}
+function crToggle() { CR.playing = !CR.playing; crProgress(); crSchedule(); crWake(); }
+function crWake() {
+  const c = $('#carousel');
+  c.classList.remove('idle');
+  clearTimeout(CR.idleT);
+  CR.idleT = setTimeout(() => { if (CR.playing) c.classList.add('idle'); }, 2600);
+}
+function crKey(e) {
+  const k = e.key;
+  if (k === 'ArrowRight') crStep(1);
+  else if (k === 'ArrowLeft') crStep(-1);
+  else if (k === ' ') { e.preventDefault(); crToggle(); }
+  else if (k === 'Escape' && !document.fullscreenElement) closeCarousel();
+  else if (k === 'f' || k === 'F') crFull();
+  else return;
+  crWake();
+}
+function crFull() {
+  const c = $('#carousel');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if (c.requestFullscreen) c.requestFullscreen().catch(() => toast('Este navegador no permite pantalla completa aquí'));
+}
+$('#crPrev').onclick = () => { crStep(-1); crWake(); };
+$('#crNext').onclick = () => { crStep(1); crWake(); };
+$('#crToggle').onclick = crToggle;
+$('#crClose').onclick = closeCarousel;
+$('#crFull').onclick = crFull;
+$('#crSpeed').onclick = () => {
+  CR.speed = SPEEDS[(SPEEDS.indexOf(CR.speed) + 1) % SPEEDS.length];
+  prefs.crSpeed = CR.speed; savePrefs();
+  $('#crSpeed').textContent = `${CR.speed} s`;
+  crProgress(); crSchedule(); crWake();
+};
+$('#crSpeed').textContent = `${CR.speed} s`;
+$('#crShuffle').onclick = () => {
+  CR.shuffle = !CR.shuffle;
+  $('#crShuffle').classList.toggle('on', CR.shuffle);
+  const cur = CR.list[CR.i];
+  CR.list = CR.shuffle ? shuffled(visible()) : visible();
+  CR.i = Math.max(0, CR.list.findIndex(p => p === cur || (cur && p.id === cur.id)));
+  $('#crCount').textContent = `${CR.i + 1} / ${CR.list.length}`;
+  toast(CR.shuffle ? 'Orden aleatorio' : 'Orden cronológico', 1200);
+  crWake();
+};
+$('#carousel').addEventListener('pointermove', crWake);
+$('#crStage').addEventListener('click', () => { crToggle(); });
+$('#crStage').addEventListener('pointerdown', e => { CR.sx = { x: e.clientX, y: e.clientY }; });
+$('#crStage').addEventListener('pointerup', e => {
+  if (!CR.sx) return;
+  const dx = e.clientX - CR.sx.x, dy = e.clientY - CR.sx.y; CR.sx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { e.stopPropagation(); CR.swiped = true; crStep(dx < 0 ? 1 : -1); crWake(); }
+});
+$('#crStage').addEventListener('click', e => { if (CR.swiped) { CR.swiped = false; e.stopImmediatePropagation(); } }, true);
+document.addEventListener('visibilitychange', () => { if (crOpen()) { crProgress(); crSchedule(); } });
+$('#btnPlay').onclick = () => openCarousel(null);
+$('#gPlay').onclick = () => { const per = nonEmpty().find(p => p.key === state.galleryKey); openCarousel(per && per.items[0] ? per.items[0].id : null); };
+window.addEventListener('hashchange', () => { if (location.hash === '#carrusel') { if (!crOpen() && state.loaded) openCarousel(null); } else if (crOpen()) closeCarousel(); });
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select') || $('dialog[open]')) return;
+  if (crOpen()) { crKey(e); return; }
+  const k = e.key;
+  if (lbOpen()) {
+    if (k === 'ArrowLeft') stepLb(-1); else if (k === 'ArrowRight') stepLb(1);
+    else if (k === 'Escape') { if (Z.s > 1) resetZoom(true); else if ($('#lightbox').classList.contains('info')) setInfo(false); else closeLightbox(); }
+    else if (k === 'i' || k === 'I') setInfo(!$('#lightbox').classList.contains('info'));
+    else if (k === '+' || k === '=') zoomCenter(Z.s * 1.5);
+    else if (k === '-') zoomCenter(Z.s / 1.5);
+    else if (k === '0') resetZoom(true);
+  }
+  else if (galleryOpen()) { if (k === 'ArrowLeft') stepGallery(-1); else if (k === 'ArrowRight') stepGallery(1); else if (k === 'Escape') closeGallery(); }
+  else { if (k === 'ArrowLeft') stepTimeline(-1); else if (k === 'ArrowRight') stepTimeline(1); }
+});
+
+/* ---------- controles ---------- */
+const ICON_CREATE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m14 4 6 6-9 9H5v-6z"/></svg>';
+const ICON_PUB = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 15V4m0 0-4 4m4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>';
+$('#btnScale').onclick = () => { prefs.scale = prefs.scale === 'year' ? 'month' : 'year'; savePrefs(); renderTop(); renderTimeline(true); };
+$('#btnField').onclick = () => {
+  prefs.field = prefs.field === 'created' ? 'published' : 'created'; savePrefs(); renderTop(); renderTimeline(true);
+  toast(prefs.field === 'created' ? 'Por fecha de creación' : 'Por fecha de publicación', 1400);
+};
+// ventanas: entran subiendo y salen con un desvanecido corto
+function openDlg(d) {
+  d.showModal();
+  animIn(d, [{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], 340);
+  if (!REDUCED) { try { d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT, pseudoElement: '::backdrop' }); } catch (e) { /* sin soporte */ } }
+}
+async function closeDlg(d) {
+  if (!d.open || d.dataset.closing) return;
+  d.dataset.closing = '1';
+  const done = await animOut(d, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(.98)' }], 180);
+  d.close(); done(); delete d.dataset.closing;
+}
+$$('dialog').forEach(d => d.addEventListener('cancel', e => { e.preventDefault(); closeDlg(d); }));
+$$('dialog [data-close]').forEach(b => b.onclick = () => closeDlg(b.closest('dialog')));
+// al volver a la pestaña o ventana del navegador, la página reaparece suavemente
+document.addEventListener('visibilitychange', () => { if (!document.hidden) animIn($('.app'), [{ opacity: .35 }, { opacity: 1 }], 500); });
+
+function refresh(scrollToEnd) {
+  const sl = tl.scrollLeft;
+  renderTop(); renderTimeline(scrollToEnd);
+  if (!scrollToEnd) tl.scrollLeft = sl;
+  if (galleryOpen()) renderGallery(0);
+  if (lbOpen()) {
+    const cur = pendingLb || state.lbList[state.lbIdx]?.id;
+    pendingLb = null;
+    state.lbList = visible();
+    const i = state.lbList.findIndex(p => p.id === cur);
+    if (i >= 0) { state.lbIdx = i; showLb(); }
+    else if (state.lbList.length && state.lbIdx >= 0) { state.lbIdx = Math.min(state.lbIdx, state.lbList.length - 1); showLb(); }
+    else closeLightbox();
+  }
+}
+
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function askConfirm(msg, yes = 'Eliminar') {
+  const d = $('#confirmDialog');
+  $('#confirmMsg').textContent = msg; $('#confirmYes').textContent = yes;
+  openDlg(d);
+  return new Promise(res => {
+    const done = v => { closeDlg(d); $('#confirmYes').onclick = $('#confirmNo').onclick = null; d.onclose = null; res(v); };
+    $('#confirmYes').onclick = () => done(true);
+    $('#confirmNo').onclick = () => done(false);
+    d.onclose = () => res(false);
+  });
+}
+
+/* ---------- añadir piezas ---------- */
+const addDlg = $('#addDialog');
+function openAdd() {
+  if (!Store.canWrite) return;
+  state.staging = []; renderStaging();
+  const real = state.artists;
+  const sel = $('#addArtist'); sel.innerHTML = '';
+  for (const a of real) { const o = el('option'); o.value = a.id; o.textContent = a.name; sel.append(o); }
+  const o = el('option'); o.value = '__new'; o.textContent = '+ Nuevo artista…'; sel.append(o);
+  sel.value = real.some(a => a.id === prefs.filter) ? prefs.filter : (real[0]?.id || '__new');
+  $('#newArtistWrap').classList.toggle('hidden', sel.value !== '__new');
+  $('#newProfileWrap').classList.toggle('hidden', sel.value !== '__new');
+  $('#newArtistProfile').value = '';
+  $('#newArtistName').value = ''; $('#addLink').value = '';
+  $('#bulkCreated').value = ''; $('#bulkPublished').value = '';
+  $('#srcTabs').classList.toggle('hidden', !Drive.mcp);
+  $('#toDriveWrap').classList.toggle('hidden', !Drive.mcp);
+  $('#toDrive').checked = prefs.toDrive !== false;
+  updateDrivePath();
+  showSrc('files');
+  openDlg(addDlg);
+}
+$('#btnAdd').onclick = openAdd;
+$('#emptyAdd').onclick = openAdd;
+$('#addArtist').onchange = e => {
+  const isNew = e.target.value === '__new';
+  $('#newArtistWrap').classList.toggle('hidden', !isNew);
+  $('#newProfileWrap').classList.toggle('hidden', !isNew);
+  if (isNew) $('#newArtistName').focus();
+};
+$('#fArtist').addEventListener('change', e => setProfileLink($('#lbLink'), artistById(e.target.value)));
+const drop = $('#drop');
+$('#fileInput').onchange = e => { stageFiles([...e.target.files]); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hover'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hover'); }));
+drop.addEventListener('drop', e => stageFiles([...e.dataTransfer.files]));
+function stageFiles(files) {
+  const imgs = files.filter(f => f.type.startsWith('image/'));
+  if (imgs.length < files.length) toast('Algunos archivos no son imágenes y se ignoraron');
+  for (const f of imgs) {
+    state.staging.push({ key: uid(), file: f, preview: URL.createObjectURL(f), title: stripExt(f.name), created: isoDate(new Date(f.lastModified || Date.now())), published: today() });
+  }
+  renderStaging();
+}
+function renderStaging() {
+  const ul = $('#staging'); ul.innerHTML = '';
+  state.staging.forEach((s, i) => {
+    const li = el('li');
+    const img = new Image(); img.src = s.preview; img.alt = '';
+    const t = el('input'); t.value = s.title; t.id = 'stTitle' + i; t.setAttribute('aria-label', 'Título'); t.oninput = () => (s.title = t.value);
+    const c = el('input'); c.type = 'date'; c.id = 'stCreated' + i; c.setAttribute('aria-label', 'Fecha de creación'); c.value = s.created || ''; c.oninput = () => (s.created = c.value);
+    const p = el('input'); p.type = 'date'; p.id = 'stPub' + i; p.setAttribute('aria-label', 'Fecha de publicación'); p.value = s.published || ''; p.oninput = () => (s.published = p.value);
+    const x = el('button', 'x'); x.textContent = '✕'; x.title = 'Quitar'; x.setAttribute('aria-label', 'Quitar');
+    x.onclick = () => { URL.revokeObjectURL(s.preview); state.staging = state.staging.filter(y => y !== s); renderStaging(); };
+    li.append(img, t, c, p, x); ul.append(li);
+  });
+  $('#bulk').classList.toggle('hidden', state.staging.length < 2);
+  $('#stageCount').textContent = state.staging.length || '';
+}
+/* ---------- Google Drive (conector de claude.ai) ---------- */
+const DRIVE = 'Google Drive';
+const Drive = { mcp: null, folder: null, path: [], query: '', token: '', files: [], picked: new Set(), busy: false };
+const ICON_FOLDER = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>';
+function showSrc(tab) {
+  $$('#srcTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('#addDialog [data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== tab));
+  if (tab === 'drive' && !Drive.files.length && !Drive.busy) driveLoad(true);
+}
+$$('#srcTabs button').forEach(b => b.onclick = () => showSrc(b.dataset.tab));
+
+function driveError(e) {
+  const c = e && e.code;
+  if (c === 'server_not_connected' || c === 'server_not_found') return 'Google Drive no está conectado. Conéctalo en claude.ai → Configuración → Conectores.';
+  if (c === 'needs_reauth') return 'Tu conexión con Google Drive caducó. Vuelve a conectarlo en claude.ai → Configuración → Conectores.';
+  if (c === 'selection_required') return 'Tienes más de una cuenta de Google Drive conectada. Elige cuál usar en el aviso de claude.ai.';
+  if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Esta página necesita tu permiso para leer Google Drive. Vuelve a pulsar y elige Permitir.';
+  if (c === 'blocked_by_policy') return 'Tu organización no permite usar Google Drive desde esta página.';
+  if (c === 'server_unavailable') return 'Google Drive no responde ahora mismo. Inténtalo en unos segundos.';
+  if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Esta vista no puede conectarse a Google Drive.';
+  return 'No se pudo leer Google Drive' + (e && e.message ? `: ${e.message}` : '.');
+}
+function updateDrivePath() {
+  const sel = $('#addArtist').value;
+  const name = sel === '__new' ? ($('#newArtistName').value.trim() || 'nuevo artista') : (artistById(sel)?.name || '');
+  $('#toDrivePath').textContent = `muse / ${name}`;
+}
+$('#toDrive').onchange = e => { prefs.toDrive = e.target.checked; savePrefs(); };
+$('#addArtist').addEventListener('change', updateDrivePath);
+$('#newArtistName').addEventListener('input', updateDrivePath);
+const qEsc = s => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+function driveQueryString() {
+  const img = "mimeType contains 'image/'", fold = "mimeType = 'application/vnd.google-apps.folder'";
+  const t = Drive.query ? ` and title contains '${qEsc(Drive.query)}'` : '';
+  if (Drive.folder) return `parentId = '${qEsc(Drive.folder.id)}' and (${img} or ${fold}) and trashed = false`;
+  if (Drive.query) return `(${img} or ${fold})${t} and trashed = false`;
+  return `${img} and trashed = false`;
+}
+async function driveLoad(reset) {
+  if (Drive.busy) return;
+  if (reset) { Drive.files = []; Drive.token = ''; Drive.picked.clear(); }
+  Drive.busy = true;
+  $('#driveStatus').textContent = 'Buscando…';
+  $('#driveMore').classList.add('hidden');
+  try {
+    const input = { query: driveQueryString(), pageSize: 50, excludeContentSnippets: true };
+    if (!Drive.folder && !Drive.query) input.orderBy = 'modifiedTime desc';
+    if (Drive.token) input.pageToken = Drive.token;
+    const res = await Drive.mcp.callTool(DRIVE, 'search_files', input);
+    const p = res.payload && typeof res.payload === 'object' ? res.payload : {};
+    const files = Array.isArray(p.files) ? p.files : [];
+    Drive.files.push(...files.filter(f => f && typeof f.id === 'string'));
+    Drive.token = typeof p.nextPageToken === 'string' && files.length ? p.nextPageToken : '';
+    $('#driveStatus').textContent = Drive.files.length ? '' : 'No hay imágenes aquí.';
+  } catch (e) {
+    $('#driveStatus').textContent = driveError(e);
+  }
+  Drive.busy = false;
+  renderDrive();
+}
+function renderDrive() {
+  const crumbs = $('#driveCrumbs'); crumbs.innerHTML = '';
+  if (Drive.folder || Drive.query) {
+    const home = el('button'); home.textContent = 'Recientes';
+    home.onclick = () => { Drive.folder = null; Drive.path = []; Drive.query = ''; $('#driveQuery').value = ''; driveLoad(true); };
+    crumbs.append(home);
+    if (Drive.query && !Drive.folder) { const s = el('span'); s.textContent = `› “${Drive.query}”`; crumbs.append(s); }
+    Drive.path.forEach((f, i) => {
+      const s = el('span'); s.textContent = '›'; crumbs.append(s);
+      const b = el('button'); b.textContent = f.title || 'Carpeta';
+      b.onclick = () => { Drive.path = Drive.path.slice(0, i + 1); Drive.folder = f; driveLoad(true); };
+      crumbs.append(b);
+    });
+  }
+  const ul = $('#driveList'); ul.innerHTML = '';
+  const isFolder = f => f.mimeType === 'application/vnd.google-apps.folder';
+  const sorted = [...Drive.files].sort((a, b) => isFolder(b) - isFolder(a));
+  for (const f of sorted) {
+    const li = el('li');
+    const name = el('span', 'nm'); name.textContent = f.title || 'Sin nombre';
+    const date = el('span', 'dt'); date.textContent = isDate((f.createdTime || '').slice(0, 10)) ? fmtDate(f.createdTime.slice(0, 10)) : '';
+    if (isFolder(f)) {
+      li.classList.add('folder');
+      const ic = el('span'); ic.innerHTML = ICON_FOLDER;
+      li.append(ic, name, date);
+      li.onclick = () => { Drive.path.push(f); Drive.folder = f; driveLoad(true); };
+    } else {
+      const cb = el('input'); cb.type = 'checkbox'; cb.id = 'dr-' + f.id; cb.checked = Drive.picked.has(f.id); cb.setAttribute('aria-label', f.title || 'Imagen');
+      cb.onclick = e => e.stopPropagation();
+      cb.onchange = () => { cb.checked ? Drive.picked.add(f.id) : Drive.picked.delete(f.id); renderDriveFoot(); };
+      li.onclick = () => { cb.checked = !cb.checked; cb.onchange(); };
+      li.append(cb, name, date);
+    }
+    ul.append(li);
+  }
+  $('#driveMore').classList.toggle('hidden', !Drive.token);
+  renderDriveFoot();
+}
+function renderDriveFoot() {
+  const imgs = Drive.files.filter(f => f.mimeType !== 'application/vnd.google-apps.folder');
+  const n = Drive.picked.size;
+  $('#driveAll').classList.toggle('hidden', !imgs.length);
+  $('#driveAll').textContent = n && n === imgs.length ? 'Desmarcar' : 'Marcar todas';
+  $('#driveTake').classList.toggle('hidden', !n);
+  $('#driveTake').textContent = `Añadir ${n}`;
+}
+$('#driveForm').onsubmit = e => { e.preventDefault(); Drive.query = $('#driveQuery').value.trim(); Drive.folder = null; Drive.path = []; driveLoad(true); };
+$('#driveMore').onclick = () => driveLoad(false);
+$('#driveAll').onclick = () => {
+  const imgs = Drive.files.filter(f => f.mimeType !== 'application/vnd.google-apps.folder');
+  if (Drive.picked.size === imgs.length) Drive.picked.clear(); else imgs.forEach(f => Drive.picked.add(f.id));
+  renderDrive();
+};
+// descarga las imágenes marcadas y las pasa a la lista de piezas por guardar
+$('#driveTake').onclick = async () => {
+  const chosen = Drive.files.filter(f => Drive.picked.has(f.id));
+  const btn = $('#driveTake'); btn.disabled = true;
+  let n = 0, failed = 0, lastErr = null;
+  for (const f of chosen) {
+    btn.textContent = `Descargando ${++n} de ${chosen.length}…`;
+    try {
+      const res = await Drive.mcp.callTool(DRIVE, 'download_file_content', { fileId: f.id });
+      const block = (res.content || []).find(b => b && b.type === 'image' && typeof b.data === 'string');
+      if (!block) throw { code: 'no_image', message: 'Drive no devolvió una imagen' };
+      const type = /^image\/(png|jpeg|webp|gif)$/.test(block.mimeType) ? block.mimeType : (f.mimeType || 'image/jpeg');
+      const bin = atob(block.data), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const day = isDate((f.createdTime || '').slice(0, 10)) ? f.createdTime.slice(0, 10) : today();
+      const file = new File([bytes], f.title || 'drive', { type });
+      state.staging.push({
+        key: uid(), file, preview: URL.createObjectURL(file),
+        title: stripExt(f.title || ''), created: day, published: day,
+        link: isHttps(f.viewUrl) ? f.viewUrl : `https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view`,
+        driveId: f.id,
+      });
+      Drive.picked.delete(f.id);
+    } catch (e) { failed++; lastErr = e; }
+  }
+  btn.disabled = false;
+  renderStaging(); renderDrive();
+  if (failed) toast(`${chosen.length - failed} listas · ${failed} no se pudieron descargar. ${lastErr && lastErr.code !== 'no_image' ? driveError(lastErr) : ''}`, 5000);
+  else toast(`${chosen.length} listas para guardar`);
+};
+
+$('#bulkCreated').onchange = e => { state.staging.forEach(s => (s.created = e.target.value)); renderStaging(); };
+$('#bulkPublished').onchange = e => { state.staging.forEach(s => (s.published = e.target.value)); renderStaging(); };
+
+$('#btnCommit').onclick = async () => {
+  if (!state.staging.length) return toast('Añade al menos una imagen');
+  const link = $('#addLink').value.trim();
+  if (link && !isHttps(link)) return toast('El enlace debe empezar por https://');
+  let artistId = $('#addArtist').value, newArtist = null;
+  const btn = $('#btnCommit'); btn.disabled = true;
+  try {
+    if (artistId === '__new' || !artistId) {
+      const name = $('#newArtistName').value.trim();
+      if (!name) { btn.disabled = false; $('#newArtistName').focus(); return toast('Escribe el nombre del artista'); }
+      const profile = normalizeProfile($('#newArtistProfile').value);
+      if (profile === null) { btn.disabled = false; $('#newArtistProfile').focus(); return toast('El perfil no parece válido. Prueba con @usuario o una dirección web.'); }
+      const a = { id: uid(), name, profile, color: COLORS[state.artists.length % COLORS.length], createdAt: Date.now() };
+      await Store.put('artists', a);
+      artistId = a.id;
+      newArtist = a;
+    }
+  } catch (e) { btn.disabled = false; return toast('No se pudo crear el artista. Inténtalo de nuevo.'); }
+  const artistObj = state.artists.find(x => x.id === artistId) || newArtist;
+  let toDrive = !!Drive.mcp && $('#toDrive').checked;
+  let n = 0, failed = 0, driveFailed = 0, driveErr = null;
+  for (const s of state.staging) {
+    btn.textContent = `Subiendo ${++n} de ${state.staging.length}…`;
+    try {
+      const id = uid();
+      const img = await prepareImage(s.file);
+      const stored = await Store.saveImage(id, img.full, img.thumb);
+      const piece = {
+        id, artistId, title: s.title.trim(),
+        created: s.created || s.published || today(), published: s.published || '',
+        link: s.link || link, notes: '', w: img.w, h: img.h, addedAt: Date.now() + n, ...stored,
+        ...(s.driveId ? { driveId: s.driveId } : {}),
+      };
+      // copia en Drive, en muse/<artista>/ (no se repite si la imagen ya venía de Drive)
+      if (toDrive && !s.driveId && artistObj) {
+        btn.textContent = `Guardando en Drive ${n} de ${state.staging.length}…`;
+        try {
+          const up = await driveSavePiece(artistObj, s.file, img.full, piece.title);
+          piece.driveId = up.id;
+          if (!piece.link && up.url) piece.link = up.url;
+        } catch (e) {
+          driveFailed++; driveErr = e;
+          // sin permiso o sin conexión: no insistir con el resto
+          if (['not_in_manifest', 'approval_required', 'consent_required', 'needs_reauth', 'server_not_connected', 'blocked_by_policy', 'selection_required'].includes(e && e.code)) toDrive = false;
+        }
+      }
+      await Store.put('pieces', piece);
+    } catch (e) { console.error(e); failed++; }
+  }
+  btn.disabled = false; btn.textContent = 'Guardar';
+  state.staging.forEach(s => URL.revokeObjectURL(s.preview));
+  closeDlg(addDlg);
+  prefs.filter = artistId; savePrefs();
+  refresh(true);
+  if (failed) toast(`${n - failed} guardadas, ${failed} no se pudieron subir`);
+  else if (driveFailed) toast(`Piezas guardadas, pero ${driveFailed} no se copiaron a Drive. ${driveError(driveErr)}`, 6000);
+  else toast('Piezas guardadas');
+};
+
+/* ---------- guardar en Google Drive: muse/<artista>/ ---------- */
+const FOLDER = 'application/vnd.google-apps.folder';
+const driveCall = (tool, input) => Drive.mcp.callTool(DRIVE, tool, input, { cache: false });
+const payloadOf = r => {
+  const p = r && r.payload && typeof r.payload === 'object' ? r.payload : {};
+  return p.file && typeof p.file === 'object' ? p.file : p;
+};
+async function findFolder(title, parent) {
+  const r = await driveCall('search_files', { query: `title = '${qEsc(title)}' and mimeType = '${FOLDER}' and parentId = '${qEsc(parent)}' and trashed = false`, pageSize: 1, excludeContentSnippets: true });
+  const files = (r && r.payload && Array.isArray(r.payload.files)) ? r.payload.files : [];
+  return files[0] && typeof files[0].id === 'string' ? files[0].id : '';
+}
+async function createFolder(title, parent, color) {
+  const base = { title, parentId: parent };
+  let r;
+  try { r = await driveCall('create_file', { ...base, contentMimeType: FOLDER }); }
+  catch (e) { if (e && e.code === 'tool_error') r = await driveCall('create_file', { ...base, mimeType: FOLDER }); else throw e; }
+  const id = payloadOf(r).id;
+  if (typeof id !== 'string' || !id) throw { code: 'tool_error', message: 'Drive no devolvió la carpeta creada' };
+  if (color) driveCall('update_file', { fileId: id, folderColorRgb: color }).catch(() => {});
+  return id;
+}
+async function rootFolder() {
+  if (!Drive.rootId) Drive.rootId = (await findFolder('muse', 'root')) || (await createFolder('muse', 'root'));
+  return Drive.rootId;
+}
+async function ensureArtistFolder(a) {
+  if (a.driveFolderId) return a.driveFolderId;
+  const root = await rootFolder();
+  const id = (await findFolder(a.name, root)) || (await createFolder(a.name, root, a.color));
+  a.driveFolderId = id;
+  await Store.put('artists', { ...(state.artists.find(x => x.id === a.id) || a), driveFolderId: id });
+  return id;
+}
+const blobToB64 = b => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1] || ''); f.onerror = rej; f.readAsDataURL(b); });
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+async function driveUpload(original, reduced, title, parentId) {
+  // el original si cabe; si no, la versión reducida que ya se guardó en el artifact
+  let blob = EXT[original.type] && original.size <= 15e6 ? original : reduced;
+  let input;
+  const name = () => `${(title || 'pieza').replace(/[\\/:*?"<>|]/g, '-').slice(0, 120)}.${EXT[blob.type] || 'jpg'}`;
+  if (Drive.fileArgs) {
+    input = { base64Content: { $file: { data: blob, name: name(), type: blob.type } } };
+  } else {
+    if (blob.size > 700000) blob = (await resizeTo(blob, 1800, 'image/jpeg', 0.86)).blob;
+    input = { base64Content: await blobToB64(blob) };
+  }
+  const r = await driveCall('create_file', { title: name(), parentId, contentMimeType: blob.type, disableConversionToGoogleType: true, ...input });
+  const f = payloadOf(r);
+  const id = typeof f.id === 'string' ? f.id : '';
+  return { id, url: isHttps(f.viewUrl) ? f.viewUrl : (id ? `https://drive.google.com/file/d/${encodeURIComponent(id)}/view` : '') };
+}
+async function driveSavePiece(artist, original, reduced, title) {
+  const folder = await ensureArtistFolder(artist);
+  try { return await driveUpload(original, reduced, title, folder); }
+  catch (e) {
+    if (!(e && e.code === 'tool_error')) throw e;
+    // la carpeta pudo borrarse en Drive: se busca o crea de nuevo una vez
+    artist.driveFolderId = ''; Drive.rootId = '';
+    return driveUpload(original, reduced, title, await ensureArtistFolder(artist));
+  }
+}
+/* ---------- índice muse/muse.json (lo lee muse-drive.html fuera de claude.ai) ----------
+   El conector no puede reescribir el contenido de un archivo: se crea uno nuevo y el anterior va a la papelera. */
+const IDX = { timer: 0, busy: false, again: false };
+function markIndexDirty() {
+  if (!Drive.mcp || Store.mode !== 'cloud' || !Store.canWrite || prefs.toDrive === false) return;
+  clearTimeout(IDX.timer);
+  IDX.timer = setTimeout(() => writeDriveIndex().catch(() => {}), 6000);
+}
+async function writeDriveIndex() {
+  if (!Drive.mcp || Store.mode !== 'cloud') return;
+  if (IDX.busy) { IDX.again = true; return; }
+  IDX.busy = true;
+  try {
+    const root = await rootFolder();
+    const data = {
+      app: 'muse', version: 1, updatedAt: new Date().toISOString(),
+      artists: state.artists.map(a => ({ id: a.id, name: a.name, color: a.color || '', profile: a.profile || '', driveFolderId: a.driveFolderId || '', createdAt: a.createdAt || 0 })),
+      pieces: state.pieces.filter(p => p.driveId).map(p => ({
+        id: p.id, artistId: p.artistId, title: p.title || '', created: p.created || '', published: p.published || '',
+        notes: p.notes || '', link: p.link || '', driveId: p.driveId, w: p.w || 0, h: p.h || 0, addedAt: p.addedAt || 0,
+      })),
+    };
+    const old = await driveCall('search_files', { query: `title = 'muse.json' and parentId = '${qEsc(root)}' and trashed = false`, pageSize: 20, excludeContentSnippets: true });
+    const oldFiles = (old && old.payload && Array.isArray(old.payload.files)) ? old.payload.files : [];
+    const r = await driveCall('create_file', { title: 'muse.json', parentId: root, contentMimeType: 'application/json', disableConversionToGoogleType: true, textContent: JSON.stringify(data) });
+    const newId = payloadOf(r).id;
+    if (newId) for (const f of oldFiles) if (f && f.id && f.id !== newId) await driveCall('trash_file', { fileId: f.id }).catch(() => {});
+    IDX.lastOk = Date.now();
+  } finally {
+    IDX.busy = false;
+    if (IDX.again) { IDX.again = false; markIndexDirty(); }
+  }
+}
+function syncSummary() {
+  const missing = state.pieces.filter(p => !p.driveId && p.asset).length;
+  $('#syncStatus').textContent = missing
+    ? `${missing} ${missing === 1 ? 'pieza no está' : 'piezas no están'} en Drive.`
+    : 'Todo está en Drive.';
+}
+$('#btnSync').onclick = async () => {
+  const btn = $('#btnSync'); btn.disabled = true;
+  const pending = state.pieces.filter(p => !p.driveId && p.asset);
+  let n = 0, failed = 0, err = null;
+  for (const p of pending) {
+    btn.textContent = `Copiando ${++n} de ${pending.length}…`;
+    const artist = state.artists.find(a => a.id === p.artistId);
+    if (!artist) { failed++; continue; }
+    try {
+      const blob = await (await fetch('/_blob/' + p.asset)).blob();
+      const up = await driveSavePiece(artist, blob, blob, p.title);
+      if (up.id) await Store.put('pieces', { ...p, driveId: up.id, link: p.link || up.url });
+    } catch (e) {
+      failed++; err = e;
+      if (['not_in_manifest', 'approval_required', 'consent_required', 'needs_reauth', 'server_not_connected', 'blocked_by_policy', 'selection_required'].includes(e && e.code)) break;
+    }
+  }
+  btn.textContent = 'Actualizando índice…';
+  clearTimeout(IDX.timer);
+  await new Promise(r => setTimeout(r, 1500)); // deja llegar las últimas escrituras
+  try { await writeDriveIndex(); } catch (e) { failed++; err = err || e; }
+  btn.disabled = false; btn.textContent = 'Sincronizar con Drive';
+  syncSummary();
+  toast(failed ? `Sincronización incompleta. ${driveError(err)}` : 'Drive sincronizado', failed ? 6000 : 2400);
+};
+
+async function renameArtistFolder(a, patch) {
+  if (!Drive.mcp || !a.driveFolderId) return;
+  const input = { fileId: a.driveFolderId };
+  if (patch.name) input.title = patch.name;
+  if (patch.color) input.folderColorRgb = patch.color;
+  try { await driveCall('update_file', input); if (patch.name) toast('Carpeta de Drive renombrada', 1600); }
+  catch (e) { toast('Se guardó en muse, pero no en Drive. ' + driveError(e), 5000); }
+}
+
+/* ---------- ajustes ---------- */
+const setDlg = $('#settingsDialog');
+$('#btnSettings').onclick = () => {
+  renderArtistList();
+  const canSync = !!Drive.mcp && Store.mode === 'cloud' && Store.canWrite;
+  $('#syncBox').classList.toggle('hidden', !canSync);
+  if (canSync) syncSummary();
+  $('#btnWipe').classList.toggle('hidden', !Store.canWrite || !state.pieces.length);
+  openDlg(setDlg);
+};
+function renderArtistList() {
+  const ul = $('#artistList'); ul.innerHTML = '';
+  if (!state.artists.length) { const li = el('li', 'hint'); li.textContent = 'Aún no hay artistas. Se crean al añadir piezas.'; ul.append(li); return; }
+  for (const a of state.artists) {
+    const li = el('li');
+    // siempre parte de la versión más reciente del artista, para no deshacer otro cambio
+    const save = patch => Store.put('artists', { ...(state.artists.find(x => x.id === a.id) || a), ...patch }).then(() => toast('Guardado', 1200)).catch(() => toast('No se pudo guardar'));
+    const c = el('input'); c.type = 'color'; c.value = a.color || '#d9c3a0'; c.id = 'ac-' + a.id; c.setAttribute('aria-label', 'Color'); c.disabled = !Store.canWrite;
+    const cur = () => state.artists.find(x => x.id === a.id) || a;
+    c.onchange = () => { save({ color: c.value }); renameArtistFolder(cur(), { color: c.value }); };
+    const n = el('input'); n.value = a.name; n.id = 'an-' + a.id; n.setAttribute('aria-label', 'Nombre'); n.disabled = !Store.canWrite;
+    n.onchange = () => { const v = n.value.trim(); if (v) { save({ name: v }); renameArtistFolder(cur(), { name: v }); } };
+    const prof = profileField(a.profile, 'ap-' + a.id, v => save({ profile: v }));
+    const count = el('span', 'muted'); count.textContent = state.pieces.filter(p => p.artistId === a.id).length;
+    const del = el('button', 'ghost danger'); del.textContent = 'Eliminar'; del.classList.toggle('hidden', !Store.canWrite);
+    del.onclick = async () => {
+      const mine = state.pieces.filter(p => p.artistId === a.id);
+      await closeDlg(setDlg);
+      if (!(await askConfirm(`¿Eliminar a ${a.name} y sus ${mine.length} piezas? No se puede deshacer.`))) return;
+      try {
+        for (const p of mine) { await Store.remove('pieces', p.id); await Store.removeImage(p); }
+        await Store.remove('artists', a.id);
+        toast('Artista eliminado');
+      } catch (e) { toast('No se pudo eliminar todo. Inténtalo de nuevo.'); }
+    };
+    li.append(c, n, count, del, prof); ul.append(li);
+  }
+}
+$('#btnWipe').onclick = async () => {
+  await closeDlg(setDlg);
+  if (!(await askConfirm(`¿Borrar los ${state.artists.length} artistas y sus ${state.pieces.length} piezas? No se puede deshacer.`, 'Borrar todo'))) return;
+  try {
+    for (const p of [...state.pieces]) { await Store.remove('pieces', p.id); await Store.removeImage(p); }
+    for (const a of [...state.artists]) await Store.remove('artists', a.id);
+    toast('Todo borrado');
+  } catch (e) { toast('No se pudo borrar todo. Inténtalo de nuevo.'); }
+};
+
+/* ---------- ejemplo (en memoria, no se guarda) ---------- */
+function demoImage(hue, t, ratio) {
+  const w = 480, h = Math.round(w / ratio);
+  const c = el('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const h2 = hue + 40 * t + (Math.random() * 30 - 15);
+  const bg = g.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, `hsl(${h2},${20 + 30 * t}%,${12 + 6 * t}%)`);
+  bg.addColorStop(1, `hsl(${h2 + 60},${25 + 35 * t}%,${22 + 10 * t}%)`);
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const shapes = 3 + Math.round(t * 34);
+  for (let i = 0; i < shapes; i++) {
+    g.globalAlpha = 0.15 + Math.random() * 0.5;
+    g.fillStyle = `hsl(${h2 + Math.random() * 90 - 20},${40 + 40 * t}%,${45 + Math.random() * 30}%)`;
+    g.beginPath(); g.arc(Math.random() * w, Math.random() * h, (Math.random() * 0.25 + 0.03) * w * (1 - t * 0.5), 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 0.5 * t; g.strokeStyle = `hsl(${h2 + 180},60%,80%)`; g.lineWidth = 1;
+  for (let i = 0; i < t * 24; i++) {
+    g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h);
+    g.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); g.stroke();
+  }
+  return { src: c.toDataURL('image/jpeg', 0.82), w, h };
+}
+function buildDemo() {
+  const defs = [{ id: 'demo-a', name: 'Ejemplo · Lumen', hue: 28, color: COLORS[0] }, { id: 'demo-b', name: 'Ejemplo · Ferro', hue: 205, color: COLORS[1] }];
+  const ratios = [3 / 4, 2 / 3, 1, 4 / 5, 4 / 3, 16 / 9, 9 / 16, 3 / 2];
+  const pieces = [];
+  const start = new Date(2023, 0, 1).getTime(), end = new Date(2026, 10, 15).getTime();
+  for (const d of defs) {
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const when = new Date(start + (end - start) * Math.min(1, Math.random() * 0.22 + t * 0.78));
+      const im = demoImage(d.hue, t, ratios[Math.floor(Math.random() * ratios.length)]);
+      pieces.push({ id: `${d.id}-${i}`, artistId: d.id, title: `Estudio ${i + 1}`, created: isoDate(when), published: isoDate(new Date(when.getTime() + Math.random() * 20 * 864e5)), demoSrc: im.src, w: im.w, h: im.h, addedAt: i });
+    }
+  }
+  return { artists: defs.map(({ id, name, color }) => ({ id, name, color })), pieces };
+}
+$('#emptyDemo').onclick = () => { prefs.hideDemo = false; savePrefs(); if (!state.demo) state.demo = buildDemo(); refresh(true); };
+$('#demoHide').onclick = () => { prefs.hideDemo = true; prefs.filter = 'all'; savePrefs(); refresh(true); };
+
+/* =========================================================
+   Versión Drive: lee muse/muse.json y las imágenes de tu Google Drive
+   con tu propia sesión de Google (permiso de solo lectura).
+   ========================================================= */
+const GD = { token: '', exp: 0, client: null, pending: null, thumbs: new Map(), blobs: new Map(), onData: null, rootId: '' };
+const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+const getCid = () => { try { return localStorage.getItem('muse.clientId') || ''; } catch (e) { return ''; } };
+const setCid = v => { try { localStorage.setItem('muse.clientId', v); } catch (e) { /* */ } };
+
+function gate(msg, err, askCid) {
+  $('#gate').classList.remove('hidden');
+  $('#gateMsg').textContent = msg || 'Conecta tu Google Drive para ver tu galería.';
+  $('#gateErr').textContent = err || '';
+  const needCid = askCid || !getCid();
+  $('#cidWrap').classList.toggle('hidden', !needCid);
+  $('#cidChange').classList.toggle('hidden', needCid);
+  $('#cid').value = getCid();
+  $('#gateBtn').disabled = false;
+  $('#gateBtn').textContent = 'Conectar con Google';
+}
+function hideGate() { const g = $('#gate'); animOut(g, [{ opacity: 1 }, { opacity: 0 }], 300).then(done => { g.classList.add('hidden'); done(); }); }
+
+function waitForGis() {
+  return new Promise((res, rej) => {
+    const t0 = Date.now();
+    (function check() {
+      if (window.google && google.accounts && google.accounts.oauth2) return res();
+      if (Date.now() - t0 > 10000) return rej(new Error('No se pudo cargar el inicio de sesión de Google. Revisa tu conexión.'));
+      setTimeout(check, 150);
+    })();
+  });
+}
+async function getToken(interactive) {
+  await waitForGis();
+  if (!GD.client) {
+    GD.client = google.accounts.oauth2.initTokenClient({
+      client_id: getCid(), scope: SCOPE,
+      callback: r => { const p = GD.pending; GD.pending = null; if (!p) return; if (r.error) p.rej(r); else { GD.token = r.access_token; GD.exp = Date.now() + ((r.expires_in || 3600) - 60) * 1000; p.res(); } },
+      error_callback: e => { const p = GD.pending; GD.pending = null; if (p) p.rej(e); },
+    });
+  }
+  return new Promise((res, rej) => { GD.pending = { res, rej }; GD.client.requestAccessToken({ prompt: interactive ? '' : 'none' }); });
+}
+async function gapi(path, params, as) {
+  if (!GD.token || Date.now() > GD.exp) await getToken(false);
+  const u = new URL('https://www.googleapis.com/drive/v3/' + path);
+  for (const [k, v] of Object.entries(params || {})) u.searchParams.set(k, v);
+  let r = await fetch(u, { headers: { Authorization: 'Bearer ' + GD.token } });
+  if (r.status === 401) { GD.token = ''; await getToken(false); r = await fetch(u, { headers: { Authorization: 'Bearer ' + GD.token } }); }
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).error.message || m; } catch (e) { /* */ } throw new Error(`Drive: ${m}`); }
+  return as === 'blob' ? r.blob() : as === 'text' ? r.text() : r.json();
+}
+const gq = s => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+async function listAll(q, fields) {
+  const out = []; let pageToken = '';
+  do {
+    const r = await gapi('files', { q, fields: `nextPageToken,files(${fields})`, pageSize: 1000, ...(pageToken ? { pageToken } : {}) });
+    out.push(...(r.files || [])); pageToken = r.nextPageToken || '';
+  } while (pageToken);
+  return out;
+}
+function sized(link, px) { return /=s\d+(-[\w-]+)?$/.test(link) ? link.replace(/=s\d+(-[\w-]+)?$/, `=s${px}`) : link; }
+async function gdSrc(id, size) {
+  const t = GD.thumbs.get(id);
+  if (t) return sized(t, size === 'thumb' ? 640 : 2200);
+  return gdBlobUrl(id);
+}
+async function gdBlobUrl(id) {
+  if (GD.blobs.has(id)) return GD.blobs.get(id);
+  const u = URL.createObjectURL(await gapi(`files/${encodeURIComponent(id)}`, { alt: 'media' }, 'blob'));
+  GD.blobs.set(id, u); return u;
+}
+
+async function loadFromDrive() {
+  $('#gateBtn').disabled = true; $('#gateBtn').textContent = 'Leyendo tu Drive…'; $('#gateErr').textContent = '';
+  const root = (await listAll(`name = 'muse' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false`, 'id'))[0];
+  if (!root) return gate('No encontré la carpeta «muse» en tu Drive.', 'Abre el artifact en claude.ai y pulsa «Sincronizar con Drive» (en el engranaje).');
+  GD.rootId = root.id;
+  const idx = await gapi('files', { q: `name = 'muse.json' and '${gq(root.id)}' in parents and trashed = false`, orderBy: 'modifiedTime desc', pageSize: 1, fields: 'files(id,modifiedTime)' });
+  const f = (idx.files || [])[0];
+  if (!f) return gate('Falta el índice muse.json en la carpeta «muse».', 'Abre el artifact en claude.ai y pulsa «Sincronizar con Drive» (en el engranaje).');
+  let data;
+  try { data = JSON.parse(await gapi(`files/${encodeURIComponent(f.id)}`, { alt: 'media' }, 'text')); } catch (e) { throw new Error('El índice muse.json está dañado. Vuelve a sincronizar desde el artifact.'); }
+  if (!data || data.app !== 'muse' || !Array.isArray(data.pieces) || !Array.isArray(data.artists)) throw new Error('El índice muse.json no es válido. Vuelve a sincronizar desde el artifact.');
+  // miniaturas: una consulta por carpeta de artista y, para lo que falte, una por archivo
+  GD.thumbs.clear();
+  const folders = [...new Set(data.artists.map(a => a.driveFolderId).filter(Boolean))];
+  for (const id of folders) {
+    try { (await listAll(`'${gq(id)}' in parents and trashed = false`, 'id,thumbnailLink')).forEach(x => x.thumbnailLink && GD.thumbs.set(x.id, x.thumbnailLink)); } catch (e) { /* carpeta movida o borrada */ }
+  }
+  const rest = data.pieces.filter(p => p.driveId && !GD.thumbs.has(p.driveId));
+  for (let i = 0; i < rest.length; i += 6) {
+    await Promise.all(rest.slice(i, i + 6).map(p => gapi(`files/${encodeURIComponent(p.driveId)}`, { fields: 'id,thumbnailLink' }).then(x => x.thumbnailLink && GD.thumbs.set(x.id, x.thumbnailLink)).catch(() => {})));
+  }
+  const clean = s => (typeof s === 'string' ? s : '');
+  const artists = data.artists.filter(a => a && typeof a.id === 'string').map(a => ({ id: a.id, name: clean(a.name) || 'Sin nombre', color: /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : '#d9c3a0', profile: isHttps(a.profile) ? a.profile : '', createdAt: +a.createdAt || 0 }));
+  const pieces = data.pieces.filter(p => p && typeof p.id === 'string' && typeof p.driveId === 'string').map(p => ({
+    id: p.id, artistId: clean(p.artistId), title: clean(p.title), created: isDate(p.created) ? p.created : '', published: isDate(p.published) ? p.published : '',
+    notes: clean(p.notes), link: isHttps(p.link) ? p.link : '', driveId: p.driveId, w: +p.w || 0, h: +p.h || 0, addedAt: +p.addedAt || 0,
+  }));
+  GD.onData({ artists, pieces });
+  hideGate();
+  const when = f.modifiedTime ? new Date(f.modifiedTime) : null;
+  toast(when ? `Sincronizado por última vez el ${fmtDate(isoDate(when))}` : 'Galería cargada', 3000);
+}
+async function connect(interactive) {
+  try {
+    if (location.protocol === 'file:') return gate('Este archivo tiene que abrirse desde una dirección web.', 'Google no permite iniciar sesión desde un archivo abierto con doble clic. Ábrelo con http://localhost o desde GitHub Pages (ver README).');
+    if (!getCid()) return gate('', 'Pega tu ID de cliente de Google para continuar.', true);
+    await getToken(interactive);
+    await loadFromDrive();
+  } catch (e) {
+    const t = e && (e.type || e.error);
+    const msg = t === 'popup_closed' ? 'Cerraste la ventana de Google antes de terminar.'
+      : t === 'popup_failed_to_open' ? 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para esta página.'
+      : t === 'access_denied' ? 'No diste permiso para leer tu Drive.'
+      : t === 'idpiframe_initialization_failed' || /origin/i.test(String(e && (e.message || e.details))) ? `Este ID de cliente no admite la dirección ${location.origin}. Añádela en «Orígenes de JavaScript autorizados» en Google Cloud.`
+      : (e && e.message) || 'No se pudo conectar con Google Drive.';
+    gate(null, msg);
+  }
+}
+Store.init = async function (onData) {
+  this.mode = 'drive'; this.canWrite = false; GD.onData = onData;
+  // el inicio de sesión de Google tiene que salir de un clic, o el navegador bloquea la ventana
+  if (location.protocol === 'file:') connect(false); else gate();
+};
+$('#gateBtn').onclick = () => {
+  if (!$('#cidWrap').classList.contains('hidden')) {
+    const v = $('#cid').value.trim();
+    if (!/\.apps\.googleusercontent\.com$/.test(v)) return gate(null, 'El ID de cliente termina en «.apps.googleusercontent.com».', true);
+    if (v !== getCid()) { setCid(v); GD.client = null; }
+  }
+  connect(true);
+};
+$('#cidChange').onclick = () => gate(null, '', true);
+$('#btnReload').onclick = () => { $('#btnReload').disabled = true; loadFromDrive().catch(e => toast(e.message || 'No se pudo actualizar', 4000)).finally(() => { $('#btnReload').disabled = false; }); };
+$('#btnLogout').onclick = () => {
+  try { if (GD.token) google.accounts.oauth2.revoke(GD.token, () => {}); } catch (e) { /* */ }
+  GD.token = ''; GD.exp = 0;
+  GD.blobs.forEach(u => URL.revokeObjectURL(u)); GD.blobs.clear();
+  GD.onData({ artists: [], pieces: [] });
+  gate('Sesión cerrada.');
+};
+
+/* ---------- arranque ---------- */
+renderTop(); renderTimeline(true);
+if (window.claude && window.claude.use) window.claude.use('mcp').then(m => {
+  Drive.mcp = m;
+  // ¿se pueden enviar archivos grandes como adjunto? (si no, se envían en línea, reducidos)
+  if (m) m.listTools().then(r => { Drive.fileArgs = !!(r && r.fileArgs); }).catch(() => {});
+}).catch(() => {});
+Store.init((d, err) => {
+  if (!d) {
+    state.loaded = true;
+    if (!state.pieces.length) { renderTimeline(); $('#emptyTitle').textContent = 'No se pudieron cargar las piezas'; $('#emptySub').textContent = 'Revisa tu conexión y vuelve a abrir la página.'; $('.e-actions').classList.add('hidden'); }
+    else toast('Puede que los datos no estén actualizados');
+    return;
+  }
+  const first = !state.loaded;
+  state.loaded = true;
+  state.artists = d.artists.slice().sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  state.pieces = d.pieces;
+  if (!state.pieces.length && !prefs.hideDemo && !state.demo) state.demo = buildDemo();
+  refresh(first);
+  if (first && location.hash === '#carrusel') openCarousel(null);
+  if (crOpen() && !first) {
+    // si llegan piezas nuevas mientras se ve el carrusel, se incorporan sin cortar la imagen actual
+    const cur = CR.list[CR.i], base = visible();
+    CR.list = CR.shuffle ? shuffled(base) : base;
+    CR.i = Math.max(0, CR.list.findIndex(p => cur && p.id === cur.id));
+    $('#crCount').textContent = `${CR.i + 1} / ${CR.list.length}`;
+  }
+});
+</script>
+</body>
+</html>
