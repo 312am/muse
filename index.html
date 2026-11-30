@@ -47,7 +47,9 @@ a { color: inherit; text-decoration: none; }
   padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   border-bottom: 1px solid var(--line);
 }
-.brand { font: 300 15px var(--f-disp); letter-spacing: .32em; color: var(--ac); }
+.brand { font: 300 15px var(--f-disp); letter-spacing: .32em; color: var(--ac); padding: 6px 2px; position: relative; }
+.brand::after { content: ""; position: absolute; left: 2px; right: .32em; bottom: 0; height: 1px; background: var(--ac); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.16,.84,.3,1); }
+.brand:hover::after, body.explore-mode .brand::after { transform: scaleX(1); }
 .artists { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
 .chip { padding: 5px 11px; border-radius: 99px; color: var(--mu); white-space: nowrap; border: 1px solid transparent; display: flex; align-items: center; gap: 7px; font-size: 13px; }
 .chip:hover { color: var(--tx); }
@@ -256,6 +258,39 @@ dialog::backdrop { background: var(--shade); backdrop-filter: blur(3px); }
 .drive-list li svg { color: var(--mu); }
 .drive-list input[type=checkbox] { accent-color: var(--ac); width: 15px; height: 15px; margin: 0; }
 .drive-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* feed: columna vertical de publicaciones, imágenes a tamaño natural */
+body.feed-mode #timeline, body.feed-mode #tlPrev, body.feed-mode #tlNext, body.feed-mode #empty, body.feed-mode #btnScale, body.feed-mode #stats, body.feed-mode #artistLink { display: none !important; }
+body.explore-mode #timeline, body.explore-mode #tlPrev, body.explore-mode #tlNext, body.explore-mode #empty, body.explore-mode #btnScale, body.explore-mode #btnField, body.explore-mode #stats, body.explore-mode #artistLink { display: none !important; }
+/* explorar: mosaico tipo Pinterest de todos los artistas, sin recortar */
+.explore { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-block: 6px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.ex-grid { display: flex; gap: 10px; align-items: flex-start; }
+.ex-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ex-item { display: block; width: 100%; padding: 0; position: relative; border-radius: 8px; overflow: hidden; background: var(--s1); cursor: zoom-in; }
+.ex-item img { width: 100%; max-width: 100%; height: auto; display: block; transition: transform .6s ease, filter .3s; }
+.ex-item:hover img { transform: scale(1.025); }
+.ex-item .who { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 7px; padding: 26px 10px 9px; font-size: 12px; text-align: left; background: linear-gradient(transparent, var(--shade)); opacity: 0; transition: opacity .25s; }
+.ex-item .who i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.ex-item .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-item:hover .who, .ex-item:focus-visible .who { opacity: 1; }
+@media (hover: none) { .ex-item .who { opacity: 1; padding-top: 18px; } }
+.feed { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-block: 8px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.feed-list { width: min(560px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+.post { display: flex; flex-direction: column; gap: 10px; }
+.post-head { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+.post-head .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 500 11px var(--f-disp); color: var(--ac-ink); flex: none; }
+.post-head .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-head .nm:hover { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.post-head time { color: var(--dim); font-size: 12px; margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.post-img { display: block; width: 100%; padding: 0; border-radius: 8px; overflow: hidden; background: var(--s1); cursor: zoom-in; position: relative; }
+.post-img img { width: 100%; max-width: 100%; height: auto; display: block; max-height: 78vh; object-fit: contain; background: var(--s1); }
+.post-cap { font-size: 13.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 3px; }
+.post-cap b { font-weight: 500; }
+.post-cap p { margin: 0; color: var(--mu); white-space: pre-line; }
+.feed-end { text-align: center; color: var(--dim); font-size: 12px; padding: 28px 0 8px; }
+.feed-empty { text-align: center; color: var(--mu); padding: 18vh 0; }
+.chip.off { opacity: .45; }
+.chip.off i { background: var(--dim) !important; }
+
 /* carrusel */
 .carousel { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow: hidden; cursor: default; }
 .carousel.idle { cursor: none; }
@@ -326,9 +361,10 @@ html, body { margin: 0; }
 </div>
 <div class="app">
   <header class="topbar">
-    <div class="brand">muse</div>
+    <button class="brand" id="brand" title="Explorar: todos los artistas" aria-label="Inicio: explorar">muse</button>
     <nav id="artists" class="artists" aria-label="Artistas"></nav>
     <div class="controls">
+      <button class="icon" id="btnView" title="Feed" aria-label="Cambiar a feed"></button>
       <button class="pill" id="btnScale" title="Agrupar por año o por mes"></button>
       <button class="icon" id="btnField"></button>
       <button class="icon" id="btnReload" title="Actualizar desde Drive" aria-label="Actualizar desde Drive"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
@@ -343,6 +379,8 @@ html, body { margin: 0; }
 
   <div class="substrip">
     <div id="stats" class="stats"></div>
+    <button class="pill hidden" id="feedOrder" title="Orden del feed"></button>
+    <button class="pill hidden" id="exploreShuffle" title="Mezclar de nuevo"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-right:6px"><path d="M4 7h3c4 0 6 10 10 10h3M4 17h3c1.5 0 2.7-1.4 3.7-3.2M14 9.2C15 7.6 16 7 17 7h3M17 4l3 3-3 3M17 14l3 3-3 3"/></svg>Mezclar</button>
     <a id="artistLink" class="icon sm hidden" target="_blank" rel="noopener"></a>
     <div id="demoBanner" class="banner hidden">
       <span>Ejemplo</span>
@@ -352,6 +390,14 @@ html, body { margin: 0; }
 
   <div class="stage">
     <main id="timeline" class="timeline"><div id="track" class="track"></div></main>
+    <div id="exploreView" class="explore hidden" aria-label="Explorar">
+      <div class="ex-grid" id="exGrid"></div>
+      <div class="feed-end" id="exEnd"></div>
+    </div>
+    <div id="feedView" class="feed hidden" aria-label="Feed">
+      <div class="feed-list" id="feedList"></div>
+      <div class="feed-end" id="feedEnd"></div>
+    </div>
     <button class="edge left" id="tlPrev" aria-label="Ver periodos anteriores"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 6 4 22l12 16"/></svg></button>
     <button class="edge right" id="tlNext" aria-label="Ver periodos siguientes"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m6 6 12 16L6 38"/></svg></button>
     <div id="empty" class="empty hidden">
@@ -714,8 +760,45 @@ function renderTop() {
     b.onclick = () => { prefs.filter = id; savePrefs(); renderTop(); renderTimeline(true); };
     nav.append(b);
   };
-  if (artists.length > 1) mk('all', 'Todos');
-  for (const a of artists) mk(a.id, a.name, a.color);
+  if (exploreOn()) {
+    // desde Explorar, tocar un artista lleva a su línea de tiempo, como siempre
+    const go = id => { prefs.filter = id; savePrefs(); setView('timeline'); };
+    if (artists.length > 1) { const b = el('button', 'chip'); b.textContent = 'Todos'; b.onclick = () => go('all'); nav.append(b); }
+    for (const a of artists) {
+      const b = el('button', 'chip'); const i = el('i'); i.style.background = a.color || '#888'; b.append(i, a.name);
+      b.onclick = () => go(a.id); nav.append(b);
+    }
+  } else if (feedOn()) {
+    // en el feed los chips son interruptores: se combinan los artistas encendidos
+    const off = new Set(prefs.feedOff || []);
+    if (artists.length > 1) {
+      const all = el('button', 'chip' + (off.size ? '' : ' on')); all.textContent = 'Todos';
+      all.onclick = () => { prefs.feedOff = []; savePrefs(); renderTop(); renderFeed(true); };
+      nav.append(all);
+    }
+    for (const a of artists) {
+      const b = el('button', 'chip' + (off.has(a.id) ? ' off' : ''));
+      b.setAttribute('aria-pressed', String(!off.has(a.id)));
+      const i = el('i'); i.style.background = a.color || '#888'; b.append(i, a.name);
+      b.onclick = () => {
+        const s = new Set(prefs.feedOff || []);
+        if (s.has(a.id)) s.delete(a.id); else if (artists.filter(x => !s.has(x.id)).length > 1) s.add(a.id); else return toast('Deja al menos un artista', 1400);
+        prefs.feedOff = [...s]; savePrefs(); renderTop(); renderFeed(true);
+      };
+      nav.append(b);
+    }
+  } else {
+    if (artists.length > 1) mk('all', 'Todos');
+    for (const a of artists) mk(a.id, a.name, a.color);
+  }
+  document.body.classList.toggle('feed-mode', feedOn());
+  document.body.classList.toggle('explore-mode', exploreOn());
+  $('#exploreShuffle').classList.toggle('hidden', !exploreOn());
+  $('#btnView').innerHTML = feedOn() ? ICON_TIMELINE : ICON_FEED;
+  $('#btnView').title = feedOn() ? 'Línea de tiempo' : 'Feed';
+  $('#btnView').setAttribute('aria-label', feedOn() ? 'Cambiar a línea de tiempo' : 'Cambiar a feed');
+  $('#feedOrder').classList.toggle('hidden', !feedOn());
+  $('#feedOrder').textContent = FEED_ORDERS[prefs.feedOrder] || FEED_ORDERS.mix;
   $('#btnScale').textContent = prefs.scale === 'year' ? 'Año' : 'Mes';
   const bf = $('#btnField');
   const byPub = prefs.field === 'published';
@@ -727,6 +810,191 @@ function renderTop() {
   $('#btnAdd').classList.toggle('hidden', !Store.canWrite);
   $('#emptyAdd').classList.toggle('hidden', !Store.canWrite);
 }
+/* ---------- feed ----------
+   Publicaciones de varios artistas en una sola columna, como un muro social.
+   Orden: «Mezcla» intercala artistas (la más reciente de cada uno por turnos), «Recientes» por fecha, «Aleatorio». */
+const ICON_FEED = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="10" rx="1.5"/><path d="M5 17h14M5 21h9"/></svg>';
+const ICON_TIMELINE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><rect x="17" y="4" width="4" height="16" rx="1"/></svg>';
+const FEED_ORDERS = { mix: 'Mezcla', recent: 'Recientes', random: 'Aleatorio' };
+const FEED = { rank: new Map(), shown: 0, io: null, appearIo: null, batch: 10 };
+const feedOn = () => prefs.view === 'feed';
+function feedList() {
+  const off = new Set(prefs.feedOff || []);
+  const base = data().pieces.filter(p => !off.has(p.artistId));
+  const byDateDesc = (a, b) => dateOf(b).localeCompare(dateOf(a)) || (b.addedAt || 0) - (a.addedAt || 0);
+  const order = prefs.feedOrder || 'mix';
+  if (order === 'random') {
+    for (const p of base) if (!FEED.rank.has(p.id)) FEED.rank.set(p.id, Math.random());
+    return base.slice().sort((a, b) => FEED.rank.get(a.id) - FEED.rank.get(b.id));
+  }
+  if (order === 'recent') return base.slice().sort(byDateDesc);
+  // mezcla: una de cada artista por turnos, empezando por quien publicó más recientemente
+  const groups = new Map();
+  for (const p of base.slice().sort(byDateDesc)) { if (!groups.has(p.artistId)) groups.set(p.artistId, []); groups.get(p.artistId).push(p); }
+  const queues = [...groups.values()];
+  const out = [];
+  while (queues.some(q => q.length)) for (const q of queues) if (q.length) out.push(q.shift());
+  return out;
+}
+function postCard(p) {
+  const a = artistById(p.artistId);
+  const art = el('article', 'post');
+  const head = el('header', 'post-head');
+  const av = el('span', 'av'); av.style.background = (a && a.color) || '#888'; av.textContent = ((a && a.name) || '?').trim().charAt(0).toUpperCase();
+  const nm = el('span', 'nm'); nm.textContent = (a && a.name) || 'Sin artista';
+  nm.title = 'Ver su línea de tiempo';
+  nm.onclick = () => { if (!a) return; prefs.view = 'timeline'; prefs.filter = a.id; savePrefs(); setViewHash(); refresh(true); };
+  head.append(av, nm);
+  if (a && isHttps(a.profile)) { const l = el('a', 'icon sm'); l.target = '_blank'; l.rel = 'noopener'; setProfileLink(l, a); head.append(l); }
+  const t = el('time'); t.textContent = fmtDate(dateOf(p)); if (isDate(dateOf(p))) t.dateTime = dateOf(p);
+  head.append(t);
+  const btn = el('button', 'post-img'); btn.setAttribute('aria-label', `Ver ${p.title || 'pieza'} en grande`);
+  const img = new Image(); img.alt = p.title || ''; img.decoding = 'async'; img.loading = 'lazy';
+  if (p.w && p.h) img.style.aspectRatio = `${p.w} / ${p.h}`;
+  setImg(img, p, 'full'); btn.append(img);
+  btn.onclick = () => openLightbox(p.id, feedList);
+  btn.ondblclick = e => e.preventDefault();
+  art.append(head, btn);
+  if (p.title || p.notes) {
+    const cap = el('div', 'post-cap');
+    if (p.title) { const b = el('b'); b.textContent = p.title; cap.append(b); }
+    if (p.notes) { const n = el('p'); n.textContent = p.notes; cap.append(n); }
+    art.append(cap);
+  }
+  return art;
+}
+function renderFeed(reset) {
+  if (!feedOn()) return;
+  const box = $('#feedView'), ul = $('#feedList');
+  const keepTop = box.scrollTop;
+  const list = feedList();
+  const target = reset ? FEED.batch : Math.max(FEED.shown, FEED.batch);
+  ul.innerHTML = '';
+  if (!list.length) {
+    const e = el('div', 'feed-empty'); e.textContent = state.loaded ? 'Todavía no hay piezas.' : 'Cargando…';
+    ul.append(e); $('#feedEnd').textContent = ''; FEED.shown = 0; return;
+  }
+  FEED.shown = Math.min(list.length, target);
+  list.slice(0, FEED.shown).forEach((p, i) => ul.append(postCard(p)));
+  if (reset) {
+    box.scrollTop = 0;
+    [...ul.children].slice(0, 3).forEach((c, i) => animIn(c, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], 520, i * 80));
+  } else box.scrollTop = keepTop;
+  feedTail(list);
+}
+function feedTail(list) {
+  $('#feedEnd').textContent = FEED.shown >= list.length ? `${list.length} ${list.length === 1 ? 'pieza' : 'piezas'} · fin` : '';
+}
+// carga más publicaciones al acercarse al final
+function feedMore() {
+  if (!feedOn()) return;
+  const list = feedList();
+  if (FEED.shown >= list.length) return;
+  const ul = $('#feedList');
+  const next = list.slice(FEED.shown, FEED.shown + FEED.batch);
+  FEED.shown += next.length;
+  next.forEach((p, i) => { const c = postCard(p); ul.append(c); animIn(c, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], 520, i * 50); });
+  feedTail(list);
+}
+$('#feedView').addEventListener('scroll', () => {
+  const b = $('#feedView');
+  if (b.scrollTop + b.clientHeight > b.scrollHeight - 1200) feedMore();
+}, { passive: true });
+function setViewHash() {
+  const want = feedOn() ? '#feed' : exploreOn() ? '#explorar' : '';
+  if ((location.hash || '') === want || location.hash === '#carrusel') return;
+  try { history.replaceState(null, '', want || (location.pathname + location.search)); } catch (e) { /* */ }
+}
+function setView(v) {
+  if (prefs.view === v) { if (v === 'explore') { EX.rank.clear(); renderExplore(true); } return; }
+  prefs.view = v; savePrefs(); setViewHash();
+  $('#feedView').classList.toggle('hidden', v !== 'feed');
+  $('#exploreView').classList.toggle('hidden', v !== 'explore');
+  renderTop();
+  const rise = node => animIn(node, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 420);
+  if (v === 'feed') { renderFeed(true); rise($('#feedView')); }
+  else if (v === 'explore') { renderExplore(true); }
+  else { renderTimeline(true); }
+}
+
+/* ---------- explorar ----------
+   Mosaico tipo Pinterest con piezas de todos los artistas en orden aleatorio.
+   Cada imagen va a la columna más baja, así se rellena sin huecos y sin recortar. */
+const EX = { rank: new Map(), shown: 0, batch: 30, cols: [], colH: [] };
+const exploreOn = () => prefs.view === 'explore';
+function exploreList() {
+  const base = data().pieces;
+  for (const p of base) if (!EX.rank.has(p.id)) EX.rank.set(p.id, Math.random());
+  return base.slice().sort((a, b) => EX.rank.get(a.id) - EX.rank.get(b.id));
+}
+function exColumns() {
+  const w = $('#exploreView').clientWidth || window.innerWidth;
+  return Math.max(2, Math.min(6, Math.round(w / 260)));
+}
+function exCard(p) {
+  const a = artistById(p.artistId);
+  const b = el('button', 'ex-item');
+  b.setAttribute('aria-label', `${p.title || 'Pieza'}${a ? ', de ' + a.name : ''}`);
+  const img = new Image(); img.alt = p.title || ''; img.decoding = 'async'; img.loading = 'lazy';
+  if (p.w && p.h) img.style.aspectRatio = `${p.w} / ${p.h}`;
+  setImg(img, p, 'thumb');
+  const who = el('span', 'who'); const dot = el('i'); dot.style.background = (a && a.color) || '#888';
+  const nm = el('span'); nm.textContent = a ? a.name : '';
+  who.append(dot, nm);
+  b.append(img, who);
+  b.onclick = () => openLightbox(p.id, exploreList);
+  return b;
+}
+function exPlace(list, animate) {
+  list.forEach((p, i) => {
+    // altura relativa conocida (w/h) para elegir la columna más baja sin esperar a que cargue
+    const ratio = p.w && p.h ? p.h / p.w : 1;
+    let k = 0; for (let j = 1; j < EX.colH.length; j++) if (EX.colH[j] < EX.colH[k]) k = j;
+    const card = exCard(p);
+    EX.cols[k].append(card); EX.colH[k] += ratio + 0.04;
+    if (animate) animIn(card, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 520, Math.min(i, 14) * 35);
+  });
+}
+function renderExplore(reset) {
+  if (!exploreOn()) return;
+  const box = $('#exploreView'), grid = $('#exGrid');
+  const keep = box.scrollTop;
+  const list = exploreList();
+  const target = reset ? EX.batch : Math.max(EX.shown, EX.batch);
+  grid.innerHTML = '';
+  if (!list.length) { const e = el('div', 'feed-empty'); e.style.flex = '1'; e.textContent = state.loaded ? 'Todavía no hay piezas.' : 'Cargando…'; grid.append(e); $('#exEnd').textContent = ''; EX.shown = 0; return; }
+  const n = exColumns();
+  EX.cols = []; EX.colH = [];
+  for (let i = 0; i < n; i++) { const c = el('div', 'ex-col'); grid.append(c); EX.cols.push(c); EX.colH.push(0); }
+  EX.shown = Math.min(list.length, target);
+  exPlace(list.slice(0, EX.shown), reset);
+  if (reset) box.scrollTop = 0; else box.scrollTop = keep;
+  $('#exEnd').textContent = EX.shown >= list.length ? `${list.length} piezas` : '';
+}
+function exMore() {
+  const list = exploreList();
+  if (!exploreOn() || EX.shown >= list.length) return;
+  const next = list.slice(EX.shown, EX.shown + EX.batch);
+  EX.shown += next.length;
+  exPlace(next, true);
+  $('#exEnd').textContent = EX.shown >= list.length ? `${list.length} piezas` : '';
+}
+$('#exploreView').addEventListener('scroll', () => {
+  const b = $('#exploreView');
+  if (b.scrollTop + b.clientHeight > b.scrollHeight - 1400) exMore();
+}, { passive: true });
+let exCols = 0;
+window.addEventListener('resize', () => { if (exploreOn() && exColumns() !== exCols) { exCols = exColumns(); renderExplore(false); } });
+$('#brand').onclick = () => setView('explore');
+$('#exploreShuffle').onclick = () => { EX.rank.clear(); renderExplore(true); };
+$('#btnView').onclick = () => setView(feedOn() ? 'timeline' : 'feed');
+$('#feedOrder').onclick = () => {
+  const keys = Object.keys(FEED_ORDERS);
+  prefs.feedOrder = keys[(keys.indexOf(prefs.feedOrder || 'mix') + 1) % keys.length];
+  if (prefs.feedOrder === 'random') FEED.rank.clear();
+  savePrefs(); renderTop(); renderFeed(true);
+};
+
 /* ---------- perfil del artista ---------- */
 // acepta @usuario (X), dominios sin protocolo o URLs; siempre devuelve https:// o ''
 function normalizeProfile(v) {
@@ -1000,8 +1268,9 @@ $('#gBack').onclick = closeGallery;
 
 /* ---------- visor ---------- */
 const lbOpen = () => !$('#lightbox').classList.contains('hidden');
-function openLightbox(id) {
-  state.lbList = visible(); state.lbIdx = state.lbList.findIndex(p => p.id === id);
+function openLightbox(id, source) {
+  state.lbSource = typeof source === 'function' ? source : visible;
+  state.lbList = state.lbSource(); state.lbIdx = state.lbList.findIndex(p => p.id === id);
   if (state.lbIdx < 0) return;
   const lb = $('#lightbox');
   lb.classList.remove('hidden'); showLb();
@@ -1227,7 +1496,7 @@ const crOpen = () => !$('#carousel').classList.contains('hidden');
 const shuffled = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 function openCarousel(startId) {
-  const base = visible();
+  const base = feedOn() ? feedList() : exploreOn() ? exploreList() : visible();
   if (!base.length) return toast('No hay piezas para mostrar');
   CR.list = CR.shuffle ? shuffled(base) : base;
   CR.i = Math.max(0, CR.list.findIndex(p => p.id === startId));
@@ -1373,7 +1642,7 @@ document.addEventListener('keydown', e => {
     else if (k === '0') resetZoom(true);
   }
   else if (galleryOpen()) { if (k === 'ArrowLeft') stepGallery(-1); else if (k === 'ArrowRight') stepGallery(1); else if (k === 'Escape') closeGallery(); }
-  else { if (k === 'ArrowLeft') stepTimeline(-1); else if (k === 'ArrowRight') stepTimeline(1); }
+  else if (!feedOn() && !exploreOn()) { if (k === 'ArrowLeft') stepTimeline(-1); else if (k === 'ArrowRight') stepTimeline(1); }
 });
 
 /* ---------- controles ---------- */
@@ -1405,11 +1674,15 @@ function refresh(scrollToEnd) {
   const sl = tl.scrollLeft;
   renderTop(); renderTimeline(scrollToEnd);
   if (!scrollToEnd) tl.scrollLeft = sl;
+  $('#feedView').classList.toggle('hidden', !feedOn());
+  if (feedOn()) renderFeed(!!scrollToEnd);
+  $('#exploreView').classList.toggle('hidden', !exploreOn());
+  if (exploreOn()) renderExplore(!!scrollToEnd);
   if (galleryOpen()) renderGallery(0);
   if (lbOpen()) {
     const cur = pendingLb || state.lbList[state.lbIdx]?.id;
     pendingLb = null;
-    state.lbList = visible();
+    state.lbList = (state.lbSource || visible)();
     const i = state.lbList.findIndex(p => p.id === cur);
     if (i >= 0) { state.lbIdx = i; showLb(); }
     else if (state.lbList.length && state.lbIdx >= 0) { state.lbIdx = Math.min(state.lbIdx, state.lbList.length - 1); showLb(); }
@@ -2092,6 +2365,8 @@ Store.init((d, err) => {
   state.pieces = d.pieces;
   if (!state.pieces.length && !prefs.hideDemo && !state.demo) state.demo = buildDemo();
   refresh(first);
+  if (first && location.hash === '#feed' && !feedOn()) setView('feed');
+  if (first && location.hash === '#explorar' && !exploreOn()) setView('explore');
   if (first && location.hash === '#carrusel') openCarousel(null);
   if (crOpen() && !first) {
     // si llegan piezas nuevas mientras se ve el carrusel, se incorporan sin cortar la imagen actual
@@ -2102,5 +2377,6 @@ Store.init((d, err) => {
   }
 });
 </script>
+
 </body>
 </html>
