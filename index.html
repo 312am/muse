@@ -1963,7 +1963,8 @@ async function getToken(interactive) {
       error_callback: e => { const p = GD.pending; GD.pending = null; if (p) p.rej(e); },
     });
   }
-  return new Promise((res, rej) => { GD.pending = { res, rej }; GD.client.requestAccessToken({ prompt: interactive ? '' : 'none' }); });
+  // al conectar con el botón siempre se elige cuenta, para no entrar por error con otra
+  return new Promise((res, rej) => { GD.pending = { res, rej }; GD.client.requestAccessToken({ prompt: interactive ? 'select_account' : 'none' }); });
 }
 async function gapi(path, params, as) {
   if (!GD.token || Date.now() > GD.exp) await getToken(false);
@@ -1998,7 +1999,12 @@ async function gdBlobUrl(id) {
 async function loadFromDrive() {
   $('#gateBtn').disabled = true; $('#gateBtn').textContent = 'Leyendo tu Drive…'; $('#gateErr').textContent = '';
   const root = (await listAll(`name = 'muse' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false`, 'id'))[0];
-  if (!root) return gate('No encontré la carpeta «muse» en tu Drive.', 'Abre el artifact en claude.ai y pulsa «Sincronizar con Drive» (en el engranaje).');
+  if (!root) {
+    let who = '';
+    try { who = (await gapi('about', { fields: 'user(emailAddress)' })).user.emailAddress || ''; } catch (e) { /* */ }
+    return gate(`No encontré la carpeta «muse» en ${who ? `el Drive de ${who}` : 'este Drive'}.`,
+      '¿Es la misma cuenta de Google que conectaste en Claude? Pulsa «Conectar con Google» y elige esa cuenta. Si es la correcta, pulsa «Sincronizar con Drive» en el engranaje del artifact.');
+  }
   GD.rootId = root.id;
   const idx = await gapi('files', { q: `name = 'muse.json' and '${gq(root.id)}' in parents and trashed = false`, orderBy: 'modifiedTime desc', pageSize: 1, fields: 'files(id,modifiedTime)' });
   const f = (idx.files || [])[0];
@@ -2063,7 +2069,7 @@ $('#btnLogout').onclick = () => {
   GD.token = ''; GD.exp = 0;
   GD.blobs.forEach(u => URL.revokeObjectURL(u)); GD.blobs.clear();
   GD.onData({ artists: [], pieces: [] });
-  gate('Sesión cerrada.');
+  gate('Sesión cerrada. Al volver a conectar podrás elegir otra cuenta.');
 };
 
 /* ---------- arranque ---------- */
