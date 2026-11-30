@@ -338,6 +338,52 @@ body.explore-mode #timeline, body.explore-mode #tlPrev, body.explore-mode #tlNex
   .two { grid-template-columns: 1fr; }
   .track { padding: 4px 40px 18px; }
 }
+
+/* ---------- móvil: más imagen, menos margen ---------- */
+@media (max-width: 860px) {
+  /* galería de un periodo: 2 columnas, como el mosaico de Explorar */
+  .g-scroll { padding: 10px 10px calc(84px + env(safe-area-inset-bottom, 0px)); touch-action: pan-y; }
+  .masonry { columns: 2; column-gap: 8px; }
+  .m-item { margin-bottom: 8px; }
+  .m-item .cap { opacity: 1; padding: 20px 8px 6px; font-size: 11px; }
+  .m-item .cap span:last-child { display: none; }
+  /* flechas de periodo: botones redondos abajo, fuera del mosaico */
+  .g-body .edge { position: fixed; top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: none; width: 46px; height: 46px; border-radius: 50%; background: var(--s1); border: 1px solid var(--line2); opacity: .95; color: var(--tx); }
+  .g-body .edge svg { width: 12px; height: 24px; }
+  .g-body .edge.left { left: calc(16px + env(safe-area-inset-left, 0px)); }
+  .g-body .edge.right { right: calc(16px + env(safe-area-inset-right, 0px)); }
+  .g-body .edge .peek { display: none; }
+  .g-body .edge[disabled] { opacity: 0; }
+
+  /* visor: la imagen ocupa toda la pantalla, sin márgenes ni deformarse */
+  .lb-stage { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+  .lb-stage img {
+    max-width: 100vw; border-radius: 0;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  .lb-stage .edge { display: none; } /* se cambia de imagen deslizando */
+  .lb-tools .icon { background: var(--shade); color: var(--tx); border-radius: 50%; }
+  .lb-cap { left: 14px; right: 70px; max-width: none; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); text-shadow: 0 1px 6px #000; }
+  .lb-cap #lbCapMeta { color: var(--mu); }
+  .lb-count { left: auto; right: 14px; transform: none; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); text-shadow: 0 1px 6px #000; }
+
+  /* carrusel: imagen de borde a borde; textos y controles flotan encima */
+  .cr-stage { inset: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) 0; }
+  .cr-period, .cr-cap { text-shadow: 0 1px 8px #000; }
+
+  /* feed: imágenes de borde a borde y más altas */
+  .feed { padding-left: 0; padding-right: 0; }
+  .feed-list { gap: 26px; }
+  .post-head, .post-cap { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .post-img { border-radius: 0; }
+  .post-img img { max-height: 88vh; max-height: 88dvh; }
+
+  /* explorar: separación más fina */
+  .explore { padding-left: 8px; padding-right: 8px; }
+  .ex-grid, .ex-col { gap: 6px; }
+  .ex-item { border-radius: 6px; }
+}
 /* --- versión Drive --- */
 html, body { margin: 0; }
 #btnAdd, #btnSettings, #emptyAdd, #emptyDemo, #demoBanner { display: none !important; }
@@ -1262,6 +1308,18 @@ function stepGallery(dir) {
   const ne = nonEmpty(), idx = ne.findIndex(p => p.key === state.galleryKey), t = ne[idx + dir];
   if (!t) return; state.galleryKey = t.key; renderGallery(dir);
 }
+// en pantallas táctiles: deslizar a los lados cambia de periodo
+(() => {
+  let sx = null;
+  const gs = $('#gScroll');
+  gs.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') sx = { x: e.clientX, y: e.clientY }; });
+  gs.addEventListener('pointerup', e => {
+    if (!sx) return;
+    const dx = e.clientX - sx.x, dy = e.clientY - sx.y; sx = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) stepGallery(dx < 0 ? 1 : -1);
+  });
+  gs.addEventListener('pointercancel', () => { sx = null; });
+})();
 $('#gPrev').onclick = () => stepGallery(-1);
 $('#gNext').onclick = () => stepGallery(1);
 $('#gBack').onclick = closeGallery;
