@@ -104,6 +104,18 @@ textarea.bare { border-top: 1px solid var(--line); border-radius: 0; padding-top
   overflow: hidden; cursor: pointer; transition: border-color .2s, background .2s;
 }
 .col.wide { width: 300px; }
+/* «Todos»: cada periodo agrupa una columna por artista */
+.pgroup { height: 100%; flex: none; display: flex; flex-direction: column; gap: 8px; padding-right: 6px; border-right: 1px solid var(--line); }
+.pgroup:last-child { border-right: 0; }
+.pg-label { display: flex; align-items: baseline; gap: 8px; padding: 2px 4px 0; white-space: nowrap; }
+.pg-label .main { font: 300 23px var(--f-disp); text-transform: capitalize; }
+.pg-label .sub, .pg-label .cnt { color: var(--mu); font-size: 12px; font-variant-numeric: tabular-nums; }
+.pg-cols { flex: 1; min-height: 0; display: flex; gap: 6px; }
+.col.sub { width: 210px; }
+.col.sub.wide { width: 250px; }
+.col.sub .who { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13.5px; }
+.col.sub .who i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.col.sub .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col:hover { border-color: var(--line2); background: var(--s2); }
 .col header { padding: 14px 14px 10px; display: grid; grid-template-columns: 1fr auto; gap: 8px 0; }
 .col .main { font: 300 23px var(--f-disp); letter-spacing: .01em; text-transform: capitalize; }
@@ -189,6 +201,13 @@ textarea.bare { border-top: 1px solid var(--line); border-radius: 0; padding-top
 .lb-tools .icon { width: 38px; height: 38px; color: var(--mu); }
 .lb-tools .icon:hover { background: var(--s2); color: var(--tx); }
 .lightbox.info .lb-tools #lbInfo { color: var(--ac); }
+.move-menu { position: absolute; z-index: 9; top: calc(58px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); min-width: 220px; max-width: calc(100vw - 24px); max-height: 60vh; overflow-y: auto; padding: 6px; background: var(--s1); border: 1px solid var(--line2); border-radius: 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, .5); }
+.move-menu .mm-h { padding: 6px 10px 8px; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--mu); }
+.move-menu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px; border-radius: 8px; text-align: left; font-size: 13.5px; }
+.move-menu button:hover { background: var(--s2); }
+.move-menu button i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.move-menu button[disabled] { color: var(--dim); cursor: default; background: none; }
+.move-menu button small { margin-left: auto; color: var(--dim); font-size: 11.5px; }
 .lb-cap { position: absolute; z-index: 6; left: max(18px, env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; align-items: baseline; font-size: 12.5px; color: var(--mu); max-width: 45%; pointer-events: none; transition: opacity .3s; }
 .lb-cap #lbCapTitle { color: var(--tx); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-cap #lbCapMeta { white-space: nowrap; color: var(--dim); }
@@ -482,8 +501,11 @@ html, body { margin: 0; }
     <button class="edge left" id="lbPrev" aria-label="Pieza anterior"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M16 6 4 22l12 16"/></svg></button>
     <button class="edge right" id="lbNext" aria-label="Pieza siguiente"><svg width="22" height="44" viewBox="0 0 22 44" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m6 6 12 16L6 38"/></svg></button>
     <span class="lb-count" id="lbCount"></span>
+    <div class="move-menu hidden" id="moveMenu" role="menu" aria-label="Mover a otro artista"></div>
     <div class="lb-cap" id="lbCap"><span id="lbCapTitle"></span><span id="lbCapMeta"></span></div>
     <div class="lb-tools">
+      <button class="icon edit-only" id="lbMove" title="Mover a otro artista" aria-label="Mover a otro artista" aria-haspopup="menu" aria-expanded="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M10 13h6M13.5 10.5 16 13l-2.5 2.5"/></svg></button>
+      <button class="icon danger edit-only" id="lbDel" title="Eliminar" aria-label="Eliminar pieza"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       <button class="icon" id="lbInfo" title="Detalles (I)" aria-label="Mostrar detalles" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
       <button class="icon" id="lbClose" title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
     </div>
@@ -1106,6 +1128,10 @@ function renderTimeline(scrollToEnd) {
   const ne = nonEmpty();
   const max = Math.max(1, ...ne.map(p => p.items.length));
   const showDots = prefs.filter === 'all' && data().artists.length > 1;
+  // con «Todos» y varios artistas, cada periodo se separa en una columna por artista
+  const byArtist = showDots;
+  let maxSub = 1;
+  if (byArtist) for (const p of ne) { const c = {}; for (const x of p.items) c[x.artistId] = (c[x.artistId] || 0) + 1; maxSub = Math.max(maxSub, ...Object.values(c)); }
   track.innerHTML = '';
   const empty = $('#empty');
   empty.classList.toggle('hidden', list.length > 0);
@@ -1124,6 +1150,7 @@ function renderTimeline(scrollToEnd) {
     }
     const l = label(per.key), n = per.items.length;
     if (!n) { const v = el('div', 'col void'); const sp = el('span'); sp.textContent = `${l.main} ${l.sub}`; v.append(sp); track.append(v); continue; }
+    if (byArtist) { track.append(periodGroup(per, l, maxSub)); continue; }
     const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
     const col = el('section', 'col' + (n > 12 ? ' wide' : ''));
     col.tabIndex = 0;
@@ -1156,6 +1183,42 @@ function renderTimeline(scrollToEnd) {
     updateEdges();
   });
   renderStats(list);
+}
+// mosaico de una columna (misma lógica que las columnas normales)
+function fillMosaic(mosaic, items, cols) {
+  items.forEach((p, i) => {
+    const t = el('div', 'tile');
+    if (cols === 3 && items.length > 5 && i % 7 === 0) t.classList.add('big');
+    const img = new Image(); img.alt = p.title || ''; img.decoding = 'async'; img.loading = 'lazy';
+    setImg(img, p, 'thumb'); t.append(img);
+    mosaic.append(t);
+  });
+}
+function periodGroup(per, l, maxSub) {
+  const g = el('div', 'pgroup');
+  const head = el('div', 'pg-label');
+  head.innerHTML = `<span class="main">${esc(l.main)}</span><span class="sub">${esc(l.sub)}</span><span class="cnt">${per.items.length}</span>`;
+  const row = el('div', 'pg-cols');
+  g.append(head, row);
+  const by = new Map();
+  for (const p of per.items) { if (!by.has(p.artistId)) by.set(p.artistId, []); by.get(p.artistId).push(p); }
+  const order = data().artists.map(a => a.id).filter(id => by.has(id));
+  for (const id of by.keys()) if (!order.includes(id)) order.push(id);
+  for (const aid of order) {
+    const items = by.get(aid), n = items.length, a = artistById(aid);
+    const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
+    const col = el('section', 'col sub' + (n > 12 ? ' wide' : ''));
+    col.tabIndex = 0; col.dataset.key = per.key; col.dataset.artist = aid;
+    col.setAttribute('aria-label', `${(a && a.name) || 'Sin artista'}, ${l.full}, ${n} piezas`);
+    col.innerHTML = `<header><div class="who"><i></i><span></span></div><div class="cnt">${n}</div><div class="bar"><i style="width:${(n / maxSub) * 100}%"></i></div></header><div class="mosaic c${cols}"></div>`;
+    $('.who i', col).style.background = (a && a.color) || '#888';
+    $('.who span', col).textContent = (a && a.name) || 'Sin artista';
+    fillMosaic($('.mosaic', col), items, cols);
+    col.addEventListener('click', () => { if (!drag.moved) openGallery(per.key, col, aid); });
+    col.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGallery(per.key, col, aid); } });
+    row.append(col);
+  }
+  return g;
 }
 function updateEdges() {
   $('#tlPrev').disabled = tl.scrollLeft <= 4;
@@ -1238,8 +1301,15 @@ function originFrom(node) {
   const r = node.getBoundingClientRect();
   return `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
 }
-function openGallery(key, fromCol) {
+// periodos de la galería: si se abrió desde la columna de un artista, solo sus piezas
+function gPeriods() {
+  const a = state.galleryArtist;
+  if (!a) return nonEmpty();
+  return nonEmpty().map(p => ({ key: p.key, items: p.items.filter(x => x.artistId === a) })).filter(p => p.items.length);
+}
+function openGallery(key, fromCol, artistId) {
   state.galleryKey = key;
+  state.galleryArtist = artistId || null;
   const g = $('#gallery');
   g.classList.remove('hidden');
   g.style.transformOrigin = originFrom(fromCol);
@@ -1252,7 +1322,8 @@ async function closeGallery() {
   const g = $('#gallery');
   if (galleryClosing || g.classList.contains('hidden')) return;
   galleryClosing = true;
-  const col = track.querySelector(`.col[data-key="${state.galleryKey}"]`);
+  const ga = state.galleryArtist;
+  const col = (ga && track.querySelector(`.col[data-key="${state.galleryKey}"][data-artist="${CSS.escape(ga)}"]`)) || track.querySelector(`.col[data-key="${state.galleryKey}"]`);
   if (col) {
     const r = col.getBoundingClientRect(), vw = tl.getBoundingClientRect();
     if (r.left < vw.left || r.right > vw.right) { stopGlide(); tl.scrollLeft += r.left - vw.left - (vw.width - r.width) / 2; }
@@ -1263,10 +1334,11 @@ async function closeGallery() {
   done();
   if (col) { animIn(col, [{ transform: 'scale(.97)', borderColor: 'var(--ac)' }, { transform: 'none' }], 500); col.focus({ preventScroll: true }); }
   state.galleryKey = null;
+  state.galleryArtist = null;
   galleryClosing = false;
 }
 function renderGallery(dir, opening) {
-  const ne = nonEmpty();
+  const ne = gPeriods();
   let idx = ne.findIndex(p => p.key === state.galleryKey);
   if (idx < 0) {
     if (!ne.length) return closeGallery();
@@ -1277,8 +1349,11 @@ function renderGallery(dir, opening) {
   const per = ne[idx], l = label(per.key);
   $('#gTitle').textContent = l.full;
   $('#gMeta').textContent = per.items.length;
-  $('#gWho').textContent = prefs.filter === 'all' ? '' : artistById(prefs.filter)?.name || '';
-  setProfileLink($('#gLink'), prefs.filter === 'all' ? null : artistById(prefs.filter));
+  const who = state.galleryArtist || (prefs.filter === 'all' ? null : prefs.filter);
+  $('#gWho').textContent = who ? artistById(who)?.name || '' : '';
+  setProfileLink($('#gLink'), who ? artistById(who) : null);
+  const ga = state.galleryArtist;
+  const lbSource = () => visible().filter(x => !ga || x.artistId === ga);
   const m = $('#masonry'); m.innerHTML = '';
   for (const p of per.items) {
     const f = el('button', 'm-item');
@@ -1289,7 +1364,7 @@ function renderGallery(dir, opening) {
     const a = el('span'); a.textContent = p.title || 'Sin título';
     const b = el('span'); b.textContent = fmtDate(dateOf(p));
     cap.append(a, b); f.append(img, cap);
-    f.onclick = () => openLightbox(p.id);
+    f.onclick = () => openLightbox(p.id, lbSource);
     m.append(f);
   }
   $('#gScroll').scrollTop = 0;
@@ -1306,7 +1381,7 @@ function renderGallery(dir, opening) {
   $('#gNext .peek').textContent = next ? label(next.key).full : '';
 }
 function stepGallery(dir) {
-  const ne = nonEmpty(), idx = ne.findIndex(p => p.key === state.galleryKey), t = ne[idx + dir];
+  const ne = gPeriods(), idx = ne.findIndex(p => p.key === state.galleryKey), t = ne[idx + dir];
   if (!t) return; state.galleryKey = t.key; renderGallery(dir);
 }
 // en pantallas táctiles: deslizar a los lados cambia de periodo
@@ -1379,6 +1454,8 @@ function showLb() {
   note.classList.toggle('hidden', editable);
   note.textContent = p.demoSrc ? 'Ejemplo' : 'Solo lectura';
   $('.lb-actions').classList.toggle('hidden', !editable);
+  $$('.lb-tools .edit-only').forEach(b => b.classList.toggle('hidden', !editable));
+  closeMoveMenu();
 }
 function stepLb(dir) {
   const n = state.lbIdx + dir;
@@ -1526,21 +1603,106 @@ $('#fSave').onclick = async () => {
   if (link && !isHttps(link)) return toast('El enlace debe empezar por https://');
   const next = { ...p, title: $('#fTitle').value.trim(), artistId: $('#fArtist').value, created, published, link, notes: $('#fNotes').value };
   const btn = $('#fSave'); btn.disabled = true;
-  try { await Store.put('pieces', next); pendingLb = next.id; toast('Guardado'); }
+  try {
+    let msg = 'Guardado';
+    if (next.artistId !== p.artistId) {
+      const r = await driveMove(p, next.artistId);
+      Object.assign(next, r.patch);
+      msg = r.note ? `Guardado. ${r.note}` : 'Guardado';
+    }
+    await Store.put('pieces', next); pendingLb = next.id; toast(msg, msg.length > 20 ? 4500 : 2600);
+  }
   catch (e) { toast('No se pudo guardar. Inténtalo de nuevo.'); }
   btn.disabled = false;
 };
 let pendingLb = null;
-$('#fDelete').onclick = async () => {
+
+/* ---------- mover y eliminar piezas (también su archivo en Drive) ---------- */
+// ¿El archivo de Drive de esta pieza es una copia que hizo muse en la carpeta del artista?
+// Las piezas importadas desde Drive apuntan a tu archivo original, que muse nunca mueve ni borra.
+async function driveOwned(p) {
+  if (!p.driveId || !Drive.mcp || Store.mode !== 'cloud') return false;
+  if (p.driveOwned) return true;
+  if (p.driveImported) return false;
+  const a = state.artists.find(x => x.id === p.artistId);
+  if (!a || !a.driveFolderId) return false;
+  let token = '';
+  for (let i = 0; i < 20; i++) {
+    const r = await driveCall('search_files', { query: `parentId = '${qEsc(a.driveFolderId)}' and trashed = false`, pageSize: 100, excludeContentSnippets: true, ...(token ? { pageToken: token } : {}) });
+    const pl = r && r.payload && typeof r.payload === 'object' ? r.payload : {};
+    const files = Array.isArray(pl.files) ? pl.files : [];
+    if (files.some(f => f && f.id === p.driveId)) return true;
+    token = typeof pl.nextPageToken === 'string' && files.length ? pl.nextPageToken : '';
+    if (!token) break;
+  }
+  return false;
+}
+// mueve el archivo a la carpeta del nuevo artista; devuelve campos para la pieza y una nota para el aviso
+async function driveMove(p, artistId) {
+  let owned = false;
+  try { owned = await driveOwned(p); } catch (e) { return { patch: {}, note: 'No se pudo revisar Drive; el archivo allí sigue en su carpeta.' }; }
+  if (!owned) return { patch: {}, note: '' };
+  const dest = state.artists.find(x => x.id === artistId);
+  if (!dest) return { patch: {}, note: '' };
+  try {
+    const folder = await ensureArtistFolder(dest);
+    await driveCall('update_file', { fileId: p.driveId, parentId: folder });
+    return { patch: { driveOwned: true }, note: `También se movió en Drive a muse/${dest.name}.` };
+  } catch (e) { return { patch: { driveOwned: true }, note: 'Se movió en muse, pero no en Drive. ' + driveError(e) }; }
+}
+async function movePiece(p, artistId) {
+  if (!p || p.demoSrc || p.artistId === artistId) return;
+  const dest = artistById(artistId);
+  toast(`Moviendo a ${dest ? dest.name : 'otro artista'}…`, 8000);
+  const r = await driveMove(p, artistId);
+  try {
+    await Store.put('pieces', { ...p, artistId, ...r.patch });
+    pendingLb = p.id;
+    toast(`Movida a ${dest ? dest.name : 'otro artista'}.${r.note ? ' ' + r.note : ''}`, r.note ? 4500 : 2400);
+  } catch (e) { toast('No se pudo mover. Inténtalo de nuevo.'); }
+}
+async function deleteCurrent() {
   const p = state.lbList[state.lbIdx];
   if (!p || p.demoSrc) return;
-  if (!(await askConfirm(`¿Eliminar “${p.title || 'Sin título'}”? No se puede deshacer.`))) return;
+  let owned = false, checked = true;
+  try { owned = await driveOwned(p); } catch (e) { checked = false; }
+  const extra = owned ? ' Su archivo en Drive irá a la papelera (se puede recuperar durante 30 días).' : '';
+  if (!(await askConfirm(`¿Eliminar “${p.title || 'Sin título'}”?${extra}`))) return;
   try {
+    let note = '';
+    if (owned) {
+      try { await driveCall('trash_file', { fileId: p.driveId }); note = ' y su archivo de Drive está en la papelera'; }
+      catch (e) { note = ', pero su archivo en Drive no se pudo mandar a la papelera'; }
+    } else if (!checked) note = '. El archivo en Drive no se tocó';
     await Store.remove('pieces', p.id);
     await Store.removeImage(p);
-    toast('Pieza eliminada');
+    toast(`Pieza eliminada${note}.`, note ? 4500 : 2400);
   } catch (e) { toast('No se pudo eliminar. Inténtalo de nuevo.'); }
+}
+$('#fDelete').onclick = deleteCurrent;
+$('#lbDel').onclick = deleteCurrent;
+function closeMoveMenu() { $('#moveMenu').classList.add('hidden'); $('#lbMove').setAttribute('aria-expanded', 'false'); }
+$('#lbMove').onclick = e => {
+  e.stopPropagation();
+  const menu = $('#moveMenu');
+  if (!menu.classList.contains('hidden')) return closeMoveMenu();
+  const p = state.lbList[state.lbIdx];
+  if (!p) return;
+  menu.innerHTML = '<div class="mm-h">Mover a</div>';
+  for (const a of state.artists) {
+    const b = el('button'); b.setAttribute('role', 'menuitem');
+    const i = el('i'); i.style.background = a.color || '#888';
+    const s = el('span'); s.textContent = a.name;
+    b.append(i, s);
+    if (a.id === p.artistId) { b.disabled = true; const sm = el('small'); sm.textContent = 'actual'; b.append(sm); }
+    b.onclick = ev => { ev.stopPropagation(); closeMoveMenu(); movePiece(p, a.id); };
+    menu.append(b);
+  }
+  if (state.artists.length < 2) { const h = el('div', 'mm-h'); h.style.textTransform = 'none'; h.textContent = 'Crea otro artista al añadir piezas para poder mover esta.'; menu.append(h); }
+  menu.classList.remove('hidden');
+  $('#lbMove').setAttribute('aria-expanded', 'true');
 };
+document.addEventListener('pointerdown', e => { if (!$('#moveMenu').classList.contains('hidden') && !e.target.closest('#moveMenu, #lbMove')) closeMoveMenu(); });
 
 /* ---------- teclado ---------- */
 /* ---------- carrusel ----------
@@ -1685,7 +1847,7 @@ $('#crStage').addEventListener('pointerup', e => {
 $('#crStage').addEventListener('click', e => { if (CR.swiped) { CR.swiped = false; e.stopImmediatePropagation(); } }, true);
 document.addEventListener('visibilitychange', () => { if (crOpen()) { crProgress(); crSchedule(); } });
 $('#btnPlay').onclick = () => openCarousel(null);
-$('#gPlay').onclick = () => { const per = nonEmpty().find(p => p.key === state.galleryKey); openCarousel(per && per.items[0] ? per.items[0].id : null); };
+$('#gPlay').onclick = () => { const per = gPeriods().find(p => p.key === state.galleryKey); openCarousel(per && per.items[0] ? per.items[0].id : null); };
 window.addEventListener('hashchange', () => { if (location.hash === '#carrusel') { if (!crOpen() && state.loaded) openCarousel(null); } else if (crOpen()) closeCarousel(); });
 
 document.addEventListener('keydown', e => {
@@ -2000,7 +2162,7 @@ $('#btnCommit').onclick = async () => {
         id, artistId, title: s.title.trim(),
         created: s.created || s.published || today(), published: s.published || '',
         link: s.link || link, notes: '', w: img.w, h: img.h, addedAt: Date.now() + n, ...stored,
-        ...(s.driveId ? { driveId: s.driveId } : {}),
+        ...(s.driveId ? { driveId: s.driveId, driveImported: true } : {}),
       };
       // copia en Drive, en muse/<artista>/ (no se repite si la imagen ya venía de Drive)
       if (toDrive && !s.driveId && artistObj) {
@@ -2008,6 +2170,7 @@ $('#btnCommit').onclick = async () => {
         try {
           const up = await driveSavePiece(artistObj, s.file, img.full, piece.title);
           piece.driveId = up.id;
+          piece.driveOwned = true;
           if (!piece.link && up.url) piece.link = up.url;
         } catch (e) {
           driveFailed++; driveErr = e;
@@ -2140,7 +2303,7 @@ $('#btnSync').onclick = async () => {
     try {
       const blob = await (await fetch('/_blob/' + p.asset)).blob();
       const up = await driveSavePiece(artist, blob, blob, p.title);
-      if (up.id) await Store.put('pieces', { ...p, driveId: up.id, link: p.link || up.url });
+      if (up.id) await Store.put('pieces', { ...p, driveId: up.id, driveOwned: true, link: p.link || up.url });
     } catch (e) {
       failed++; err = e;
       if (['not_in_manifest', 'approval_required', 'consent_required', 'needs_reauth', 'server_not_connected', 'blocked_by_policy', 'selection_required'].includes(e && e.code)) break;
